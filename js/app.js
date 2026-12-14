@@ -1,9 +1,9 @@
 /*
- * Pantalla de la Calculadora de cuotas de la Conferencia 2027.
+ * Pantalla de la Calculadora de costos de la Conferencia 2027.
  *
  * Es el único archivo que usa el DOM y el reloj. Los cálculos están en calculadora.js y los
- * textos en formato.js. Ver especificacion-tecnica.md, sección 7.
- * Nunca usa innerHTML: todo el texto se escribe con textContent.
+ * textos en formato.js. Ver especificacion-tecnica.md, sección 7, y especificacion-tecnica-cambios-v1.1.md
+ * y -v1.2.md. Nunca usa innerHTML: todo el texto se escribe con textContent.
  */
 (function () {
   'use strict';
@@ -15,18 +15,11 @@
   const DEMORA_ANUNCIO_MS = 700;
   const DURACION_COPIADO_MS = 2000;
   const TEXTO_COPIAR = 'Copiar resumen';
-  const ATAJOS = {
-    sola: ['Responsable'],
-    matrimonio: ['Responsable', 'Responsable'],
-    familia: ['Responsable', 'Dependiente', 'Dependiente']
-  };
 
-  // Estado de la pantalla. Los campos numéricos se guardan como texto, tal como se escribieron.
+  // Estado de la pantalla. La edad se guarda como texto, tal como se escribió.
   const estado = {
     personas: [], // { id, rol, edadTexto, paquete, nacimiento, tocada }
-    fechaPago: '',
-    cuotasTexto: '1',
-    cambio: { montoCuotaTexto: '', totalPagadoTexto: '' }
+    fechaPago: ''
   };
 
   let paquetes = [];
@@ -58,7 +51,6 @@
 
     estado.fechaPago = Fmt.fechaEnZona(new Date(), config.evento.zonaHoraria);
     $('fecha-pago').value = estado.fechaPago;
-    $('cuotas').value = estado.cuotasTexto;
 
     conectarEventos();
     cargarAtajo('sola');
@@ -83,24 +75,19 @@
 
   function conectarEventos() {
     document.querySelectorAll('[data-atajo]').forEach(boton => {
+      // Lo que carga cada atajo sale de Calc.ATAJOS, así el texto del botón no se desfasa (v1.2).
+      boton.querySelector('.atajo-detalle').textContent = Fmt.textoComposicion(Calc.ATAJOS[boton.dataset.atajo]);
       boton.addEventListener('click', () => {
         cargarAtajo(boton.dataset.atajo);
         enfocarEdad(estado.personas[0].id);
       });
     });
     $('agregar-persona').addEventListener('click', agregarPersona);
-    alCambiar($('fecha-pago'), valor => { estado.fechaPago = valor; }, ['input', 'change']);
-    alCambiar($('cuotas'), valor => { estado.cuotasTexto = valor; });
-    alCambiar($('monto-cuota'), valor => { estado.cambio.montoCuotaTexto = valor; });
-    alCambiar($('total-pagado'), valor => { estado.cambio.totalPagadoTexto = valor; });
-    $('copiar-resumen').addEventListener('click', copiarResumen);
-  }
-
-  function alCambiar(campo, guardar, tipos = ['input']) {
-    tipos.forEach(tipo => campo.addEventListener(tipo, () => {
-      guardar(campo.value);
+    ['input', 'change'].forEach(tipo => $('fecha-pago').addEventListener(tipo, () => {
+      estado.fechaPago = $('fecha-pago').value;
       actualizar();
     }));
+    $('copiar-resumen').addEventListener('click', copiarResumen);
   }
 
   // ---------------------------------------------------------------------------
@@ -112,7 +99,7 @@
   }
 
   function cargarAtajo(nombre) {
-    estado.personas = ATAJOS[nombre].map(rol => nuevaPersona(rol, paquetes[0].codigo));
+    estado.personas = Calc.ATAJOS[nombre].map(rol => nuevaPersona(rol, paquetes[0].codigo));
     $('lista-personas').replaceChildren(...estado.personas.map(crearFila));
     actualizar();
   }
@@ -157,6 +144,9 @@
       if (error) error.id = `${campo.id}-error`;
     });
     completarDatosDeConfig(fila);
+    const avisoRol = fila.querySelector('.aviso-rol');
+    avisoRol.id = `${prefijo}-aviso-rol`;
+    avisoRol.textContent = Fmt.avisoRolAdulto(config);
 
     const rol = fila.querySelector('.campo-rol');
     const edad = fila.querySelector('.campo-edad');
@@ -173,6 +163,12 @@
     rol.addEventListener('change', () => {
       persona.rol = rol.value;
       actualizar();
+    });
+    fila.querySelector('.persona-hacer-responsable').addEventListener('click', () => {
+      persona.rol = Calc.ROL.RESPONSABLE;
+      rol.value = persona.rol;
+      actualizar();
+      rol.focus(); // el botón se oculta: el foco pasa al campo que cambió
     });
     paquete.addEventListener('change', () => {
       persona.paquete = paquete.value;
@@ -215,7 +211,6 @@
     const minimaNino = config.reglas.edadMinimaNino;
     return {
       fechaPago: estado.fechaPago,
-      cuotas: Fmt.leerEntero(estado.cuotasTexto),
       personas: estado.personas.map(persona => {
         const edad = Fmt.leerEntero(persona.edadTexto);
         const sinCargo = Number.isInteger(edad) && edad < minimaNino;
@@ -228,18 +223,17 @@
     const entrada = armarEntrada();
     const errores = Calc.validarCalculo(entrada, config);
     const periodo = Calc.esFechaISO(entrada.fechaPago) ? Calc.periodoDePago(entrada.fechaPago, config) : null;
+    const revisarRol = Calc.posiblesConyuges(entrada.personas, config); // R20 (v1.2)
 
     estado.personas.forEach((persona, indice) =>
-      dibujarFila(persona, indice, errores.filter(e => e.indice === indice)));
+      dibujarFila(persona, indice, errores.filter(e => e.indice === indice), revisarRol.includes(indice)));
     marcarCampo($('fecha-pago'), $('fecha-pago-error'), errores.find(e => e.campo === 'fechaPago'));
-    marcarCampo($('cuotas'), $('cuotas-error'), errores.find(e => e.campo === 'cuotas'));
     dibujarAvisoPeriodo(periodo, entrada.fechaPago);
 
     const resultado = errores.length === 0 ? Calc.calcular(entrada, config) : null;
     dibujarResultado(resultado, errores);
     dibujarCompartir(resultado);
-    dibujarCambio(entrada, periodo);
-    programarAnuncio(resultado);
+    programarAnuncio(resultado, revisarRol.map(indice => indice + 1));
   }
 
   // Marca un campo como inválido (o lo limpia) y vincula el mensaje con aria-describedby.
@@ -249,19 +243,29 @@
     if (hayError) campo.setAttribute('aria-invalid', 'true');
     else campo.removeAttribute('aria-invalid');
     caja.textContent = hayError ? error.mensaje : '';
+    describir(campo, caja.id, hayError);
+  }
+
+  // Agrega o quita un id de aria-describedby sin tocar los demás.
+  function describir(campo, id, activo) {
     const descripciones = (campo.getAttribute('aria-describedby') || '').split(' ')
-      .filter(id => id !== '' && id !== caja.id);
-    if (hayError) descripciones.push(caja.id);
+      .filter(otro => otro !== '' && otro !== id);
+    if (activo) descripciones.push(id);
     if (descripciones.length > 0) campo.setAttribute('aria-describedby', descripciones.join(' '));
     else campo.removeAttribute('aria-describedby');
   }
 
-  function dibujarFila(persona, indice, errores) {
+  function dibujarFila(persona, indice, errores, revisarRol) {
     const fila = filaDe(persona.id);
     const numero = indice + 1;
     fila.querySelector('.persona-titulo').textContent = `Persona ${numero}`;
     fila.querySelectorAll('.num-persona').forEach(span => { span.textContent = ` (persona ${numero})`; });
     fila.querySelector('.persona-quitar').setAttribute('aria-label', `Quitar persona ${numero}`);
+
+    // R20 (v1.2): un familiar a cargo adulto con menos de 2 responsables suele ser el cónyuge.
+    fila.querySelector('.bloque-aviso-rol').hidden = !revisarRol;
+    fila.querySelector('.persona-hacer-responsable').setAttribute('aria-label', `Cambiar persona ${numero} a Responsable`);
+    describir(fila.querySelector('.campo-rol'), fila.querySelector('.aviso-rol').id, revisarRol);
 
     const edad = Fmt.leerEntero(persona.edadTexto);
     const sinCargo = Number.isInteger(edad) && edad >= 0 && edad < config.reglas.edadMinimaNino;
@@ -296,12 +300,17 @@
     texto.textContent = `Edad al ${Fmt.fecha(config.reglas.fechaCorteEdad)}: ${edad} ${edad === 1 ? 'año' : 'años'} (${categoria}).`;
   }
 
+  // Va dentro de Resultado, después del detalle y antes de la comparación. Se muestra siempre que
+  // la fecha de pago sea válida, aunque todavía falten edades (v1.1, cambios 1 y 4).
   function dibujarAvisoPeriodo(periodo, fechaPago) {
     const aviso = $('aviso-periodo');
     aviso.hidden = periodo === null;
     if (periodo === null) return;
-    aviso.textContent = Fmt.avisoPeriodo(periodo, config);
-    aviso.className = 'alert mb-3 ' + (periodo === Calc.PERIODO.CON_DESCUENTO ? 'alert-info' : 'alert-warning');
+    $('aviso-periodo-texto').textContent = Fmt.avisoPeriodo(periodo, config);
+    const ajuste = Fmt.avisoAjuste(periodo);
+    $('aviso-ajuste').textContent = ajuste;
+    $('aviso-ajuste').hidden = ajuste === '';
+    aviso.className = 'alert mt-3 mb-0 ' + (periodo === Calc.PERIODO.CON_DESCUENTO ? 'alert-info' : 'alert-warning');
     $('version-lista').textContent = 'lista ' + Calc.elegirLista(fechaPago, config).lista.version;
   }
 
@@ -309,12 +318,12 @@
     $('resultado-ok').hidden = !resultado;
     $('resultado-pendiente').hidden = Boolean(resultado);
     if (!resultado) {
+      $('comparacion').hidden = true; // está fuera de #resultado-ok
       dibujarPendiente(errores);
       return;
     }
 
     $('total').textContent = Fmt.pesos(resultado.total);
-    $('plan').textContent = Fmt.textoPlan(resultado.cuotas);
 
     const avisoReferencia = $('aviso-referencia');
     avisoReferencia.hidden = !resultado.lista.esReferencia;
@@ -368,7 +377,7 @@
     nombre.textContent = `Persona ${indice + 1}`;
     const datos = document.createElement('span');
     datos.className = 'd-block small text-body-secondary';
-    datos.textContent = `${linea.rol} · ${linea.edad} ${linea.edad === 1 ? 'año' : 'años'} · ${Fmt.textoCategoria(linea.categoria)}`;
+    datos.textContent = `${Fmt.textoRol(linea.rol)} · ${linea.edad} ${linea.edad === 1 ? 'año' : 'años'} · ${Fmt.textoCategoria(linea.categoria)}`;
     persona.append(nombre, datos);
 
     const dias = linea.paquete ? String(paquetes.find(p => p.codigo === linea.paquete).dias) : '—';
@@ -463,83 +472,19 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Cambié de paquete (R17)
-  // ---------------------------------------------------------------------------
-
-  function dibujarCambio(entrada, periodo) {
-    const disponible = periodo === Calc.PERIODO.CON_DESCUENTO;
-    const noDisponible = $('cambio-no-disponible');
-    noDisponible.hidden = disponible;
-    $('cambio-formulario').hidden = !disponible;
-    if (!disponible) {
-      noDisponible.textContent = periodo === null
-        ? 'Elegí una fecha de pago válida.'
-        : `Para fechas de pago posteriores al ${Fmt.fecha(config.reglas.ultimoDiaConDescuento)} ` +
-          'esta cuenta todavía no está disponible.';
-      return;
-    }
-
-    const montoCuota = Fmt.leerEntero(estado.cambio.montoCuotaTexto);
-    const totalPagado = Fmt.leerEntero(estado.cambio.totalPagadoTexto);
-    const entradaCambio = { fechaPago: entrada.fechaPago, montoCuota, totalPagado, personas: entrada.personas };
-    const errores = Calc.validarCambio(entradaCambio, config);
-
-    // Un campo vacío no se marca en rojo: solo lo escrito que no sirve.
-    const errorMonto = montoCuota === null ? null : errores.find(e => e.campo === 'montoCuota');
-    const errorPagado = totalPagado === null ? null : errores.find(e => e.campo === 'totalPagado');
-    marcarCampo($('monto-cuota'), $('monto-cuota-error'), errorMonto);
-    marcarCampo($('total-pagado'), $('total-pagado-error'), errorPagado);
-
-    const caja = $('resultado-cambio');
-    const grupoConErrores = errores.some(e => e.campo !== 'montoCuota' && e.campo !== 'totalPagado');
-    if (grupoConErrores) {
-      caja.replaceChildren(parrafo('Primero completá el grupo de arriba.', 'small text-body-secondary mb-0'));
-    } else if (montoCuota === null || totalPagado === null) {
-      caja.replaceChildren(parrafo('Completá los dos campos para ver cuántas cuotas quedan.', 'small text-body-secondary mb-0'));
-    } else if (errorMonto || errorPagado) {
-      caja.replaceChildren();
-    } else {
-      dibujarResultadoCambio(caja, Calc.calcularCambio(entradaCambio, config));
-    }
-  }
-
-  function dibujarResultadoCambio(caja, resultado) {
-    const datos = document.createElement('dl');
-    datos.className = 'row mb-0';
-    agregarDato(datos, 'Nuevo total', Fmt.pesos(resultado.nuevoTotal));
-    agregarDato(datos, 'Saldo', Fmt.pesos(Math.max(resultado.saldo, 0)));
-    agregarDato(datos, 'Te quedan', resultado.cuotasRestantes.cantidad === 0
-      ? 'No quedan cuotas por pagar.'
-      : Fmt.textoPlan(resultado.cuotasRestantes));
-    caja.replaceChildren(datos);
-    if (resultado.saldo < 0) { // R18: la app no calcula devoluciones
-      caja.appendChild(parrafo(`Pagaste ${Fmt.pesos(-resultado.saldo)} más que el nuevo total. ` +
-        'Consultalo con los encargados de la conferencia.', 'alert alert-warning small mt-2 mb-0'));
-    }
-  }
-
-  function agregarDato(lista, termino, valor) {
-    const dt = document.createElement('dt');
-    dt.className = 'col-5 fw-normal text-body-secondary';
-    dt.textContent = termino;
-    const dd = document.createElement('dd');
-    dd.className = 'col-7 mb-1 fw-semibold';
-    dd.textContent = valor;
-    lista.append(dt, dd);
-  }
-
-  // ---------------------------------------------------------------------------
   // Anuncios para lectores de pantalla (aria-live="polite")
   // ---------------------------------------------------------------------------
 
   // Espera a que se deje de escribir para no anunciar cada tecla.
-  function programarAnuncio(resultado) {
+  // numerosRevisarRol: personas (desde 1) con el aviso de rol de la v1.2.
+  function programarAnuncio(resultado, numerosRevisarRol) {
     clearTimeout(temporizadorAnuncio);
     if (!resultado) {
       ultimoAnuncio = '';
       return;
     }
-    const texto = `Total a pagar: ${Fmt.pesos(resultado.total)}. ${Fmt.textoPlan(resultado.cuotas)}.`;
+    const revisar = Fmt.anuncioRevisarRol(numerosRevisarRol);
+    const texto = `Total a pagar: ${Fmt.pesos(resultado.total)}.` + (revisar ? ' ' + revisar : '');
     temporizadorAnuncio = setTimeout(() => {
       if (texto === ultimoAnuncio) return;
       ultimoAnuncio = texto;

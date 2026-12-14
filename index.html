@@ -6,14 +6,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>Calculadora de cuotas · Conferencia 2027</title>
-  <meta name="description" content="Calculá cuánto paga tu familia por la Conferencia 2027 (21 al 24 de enero) y armá el plan de cuotas.">
+  <title>Calculadora de costos · Conferencia 2027</title>
+  <meta name="description" content="Calculá cuánto paga tu familia por la Conferencia 2027 (21 al 24 de enero), con el descuento de grupo familiar.">
 
   <!-- Vista previa del enlace en WhatsApp (Open Graph) -->
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
-  <meta property="og:title" content="Calculadora de cuotas · Conferencia 2027">
-  <meta property="og:description" content="Calculá cuánto paga tu familia por la Conferencia 2027 (21 al 24 de enero) y armá el plan de cuotas.">
+  <meta property="og:title" content="Calculadora de costos · Conferencia 2027">
+  <meta property="og:description" content="Calculá cuánto paga tu familia por la Conferencia 2027 (21 al 24 de enero), con el descuento de grupo familiar.">
   <!-- Al publicar, completar con la URL absoluta de GitHub Pages (especificacion-tecnica.md, sección 8):
   <meta property="og:url" content="https://USUARIO.github.io/REPOSITORIO/">
   <meta property="og:image" content="https://USUARIO.github.io/REPOSITORIO/img/vista-previa.png">
@@ -32,7 +32,7 @@
   <main class="container contenedor-app py-3">
 
     <header class="mb-3">
-      <p class="small text-uppercase fw-semibold text-body-secondary mb-0">Calculadora de cuotas</p>
+      <p class="small text-uppercase fw-semibold text-body-secondary mb-0">Calculadora de costos</p>
       <h1 class="h3 mb-0" data-config="evento.nombre">Conferencia 2027</h1>
       <p id="fechas-evento" class="text-body-secondary mb-0">21 al 24 de enero de 2027</p>
     </header>
@@ -44,61 +44,71 @@
 
     <div id="app">
 
-      <!-- 1. Aviso de período -->
-      <div id="aviso-periodo" class="alert alert-info mb-3" hidden></div>
-
-      <!-- 2. Quiénes asisten -->
+      <!-- 2. Quiénes asisten (el aviso de período pasó a Resultado en la v1.1) -->
       <section class="card mb-3" aria-labelledby="t-personas">
         <div class="card-body">
           <h2 id="t-personas" class="h5">Quiénes asisten</h2>
           <p class="small text-body-secondary">
             <strong>Responsable:</strong> adulto de <span data-config="reglas.edadMinimaResponsable">18</span> años o más
-            a cargo del grupo (hasta <span data-config="reglas.maximoResponsables">2</span>, por ejemplo un matrimonio).
-            <strong>Dependiente:</strong> cualquier persona a cargo del grupo, de cualquier edad (hijo, nieto, sobrino u otro).
+            a cargo del grupo, hasta <span data-config="reglas.maximoResponsables">2</span>. En un matrimonio, los dos son responsables.
+            <strong>Familiar a cargo:</strong> hijo, nieto, sobrino u otra persona del grupo, de cualquier edad.
           </p>
-          <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Empezar con un grupo">
-            <button type="button" class="btn btn-outline-primary btn-sm" data-atajo="sola">Persona sola</button>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-atajo="matrimonio">Matrimonio</button>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-atajo="familia">Padre o madre con hijos</button>
+          <!-- Atajos en grilla de 2 x 2 con lo que carga cada uno (v1.2). app.js completa .atajo-detalle -->
+          <div class="row g-2 mb-2" role="group" aria-label="Empezar con un grupo">
+            <div class="col-6">
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="sola">
+                <span class="d-block fw-semibold">Persona sola</span>
+                <span class="d-block small atajo-detalle">1 responsable</span>
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="matrimonio">
+                <span class="d-block fw-semibold">Matrimonio</span>
+                <span class="d-block small atajo-detalle">2 responsables</span>
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="matrimonioConHijos">
+                <span class="d-block fw-semibold">Matrimonio con hijos</span>
+                <span class="d-block small atajo-detalle">2 responsables y 1 familiar a cargo</span>
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="adultoConNino">
+                <span class="d-block fw-semibold">Un adulto con un niño</span>
+                <span class="d-block small atajo-detalle">1 responsable y 1 familiar a cargo</span>
+              </button>
+            </div>
           </div>
+          <p class="small text-body-secondary mb-3">Después podés agregar o quitar personas.</p>
           <div id="lista-personas"></div>
           <button type="button" id="agregar-persona" class="btn btn-outline-secondary w-100">Agregar persona</button>
         </div>
       </section>
 
-      <!-- 3 y 4. Cuándo pagan y cuotas -->
+      <!-- 3. Cuándo pagan (sin cuotas desde la v1.1) -->
       <section class="card mb-3" aria-labelledby="t-pago">
         <div class="card-body">
-          <h2 id="t-pago" class="h5">Cuándo pagan y en cuántas cuotas</h2>
-          <div class="row g-3">
-            <div class="col-7">
-              <label for="fecha-pago" class="form-label">Fecha de pago</label>
-              <input type="date" id="fecha-pago" class="form-control">
-              <div id="fecha-pago-error" class="invalid-feedback"></div>
-              <div class="form-text">Por defecto, hoy.</div>
-            </div>
-            <div class="col-5">
-              <label for="cuotas" class="form-label">Cuotas</label>
-              <input type="text" id="cuotas" class="form-control" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
-              <div id="cuotas-error" class="invalid-feedback"></div>
-            </div>
-          </div>
+          <h2 id="t-pago" class="h5">Cuándo pagan</h2>
+          <label for="fecha-pago" class="form-label">Fecha de pago</label>
+          <input type="date" id="fecha-pago" class="form-control">
+          <div id="fecha-pago-error" class="invalid-feedback"></div>
+          <div class="form-text">Por defecto, hoy.</div>
         </div>
       </section>
 
-      <!-- 5 y 6. Resultado y comparación -->
+      <!-- 5, 1 y 6. Resultado, aviso de período y comparación -->
       <section class="card mb-3" aria-labelledby="t-resultado">
         <div class="card-body">
           <h2 id="t-resultado" class="h5">Resultado</h2>
           <div id="resultado-pendiente"></div>
           <div id="resultado-ok" hidden>
             <p class="text-body-secondary mb-0">Total a pagar</p>
-            <p id="total" class="display-5 fw-bold mb-1 importe"></p>
-            <p id="plan" class="fs-5 mb-3"></p>
+            <p id="total" class="display-5 fw-bold mb-3 importe"></p>
             <div id="aviso-referencia" class="alert alert-warning" hidden></div>
             <p id="nota-sin-descuento" class="small text-body-secondary" hidden>Una persona sola no tiene descuento de grupo familiar.</p>
             <div class="table-responsive">
-              <table class="table table-sm align-middle tabla-detalle mb-3">
+              <table class="table table-sm align-middle tabla-detalle mb-0">
                 <caption class="visually-hidden">Detalle por persona</caption>
                 <thead>
                   <tr>
@@ -117,8 +127,13 @@
                 </tfoot>
               </table>
             </div>
-            <p id="comparacion" class="alert alert-light border small mb-0" hidden></p>
           </div>
+          <!-- Fuera de #resultado-ok: el aviso se ve aunque falten datos del grupo -->
+          <div id="aviso-periodo" class="alert alert-info mt-3 mb-0" hidden>
+            <p id="aviso-periodo-texto" class="mb-0"></p>
+            <p id="aviso-ajuste" class="mt-1 mb-0" hidden></p>
+          </div>
+          <p id="comparacion" class="alert alert-light border small mt-3 mb-0" hidden></p>
         </div>
       </section>
 
@@ -135,39 +150,6 @@
           <p id="copiar-ayuda" class="small text-danger mt-2 mb-0" role="alert" hidden></p>
         </div>
       </section>
-
-      <!-- 8. Cambié de paquete -->
-      <details id="cambio" class="card mb-3">
-        <summary class="card-header fw-semibold">Cambié de paquete</summary>
-        <div class="card-body">
-          <p id="cambio-no-disponible" class="mb-0" hidden></p>
-          <div id="cambio-formulario">
-            <p class="small text-body-secondary">
-              Si ya venís pagando y cambió el grupo o los días, cargá arriba el grupo como queda ahora.
-              La cuota se mantiene; cambia cuántas cuotas faltan.
-            </p>
-            <div class="row g-3">
-              <div class="col-sm-6">
-                <label for="monto-cuota" class="form-label">Cuota que venís pagando</label>
-                <div class="input-group has-validation">
-                  <span class="input-group-text">$</span>
-                  <input type="text" id="monto-cuota" class="form-control" inputmode="numeric" maxlength="12" autocomplete="off">
-                  <div id="monto-cuota-error" class="invalid-feedback"></div>
-                </div>
-              </div>
-              <div class="col-sm-6">
-                <label for="total-pagado" class="form-label">Total pagado hasta ahora</label>
-                <div class="input-group has-validation">
-                  <span class="input-group-text">$</span>
-                  <input type="text" id="total-pagado" class="form-control" inputmode="numeric" maxlength="12" autocomplete="off">
-                  <div id="total-pagado-error" class="invalid-feedback"></div>
-                </div>
-              </div>
-            </div>
-            <div id="resultado-cambio" class="mt-3"></div>
-          </div>
-        </div>
-      </details>
 
       <footer class="small text-body-secondary text-center mt-4">
         <p class="mb-1">Importes de la <span id="version-lista">lista v1</span>. Los pagos son en efectivo y se coordinan con los encargados.</p>
@@ -186,18 +168,38 @@
           <h3 class="h6 mb-0 persona-titulo">Persona</h3>
           <button type="button" class="btn btn-sm btn-outline-danger persona-quitar">Quitar</button>
         </div>
+        <!-- Rol y Edad apilados en celulares: "Familiar a cargo" no entra en media fila (v1.1) -->
         <div class="row g-2">
-          <div class="col-6">
+          <div class="col-12 col-sm-6">
             <label class="form-label small mb-1" data-campo="rol">Rol<span class="visually-hidden num-persona"></span></label>
             <select class="form-select campo-rol">
               <option value="Responsable">Responsable</option>
-              <option value="Dependiente">Dependiente</option>
+              <option value="Dependiente">Familiar a cargo</option>
             </select>
           </div>
-          <div class="col-6">
+          <div class="col-12 col-sm-6">
             <label class="form-label small mb-1" data-campo="edad">Edad al <span data-config="reglas.fechaCorteEdad" data-formato="fecha">21/01/2027</span><span class="visually-hidden num-persona"></span></label>
             <input type="text" class="form-control campo-edad" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
             <div class="invalid-feedback error-edad"></div>
+          </div>
+          <!-- Aviso de rol (v1.2, R20): familiar a cargo de 18 años o más con menos de 2 responsables -->
+          <div class="col-12 bloque-aviso-rol" hidden>
+            <div class="alert alert-warning small py-2 px-3 mb-0">
+              <p class="mb-2 aviso-rol"></p>
+              <button type="button" class="btn btn-sm btn-outline-dark persona-hacer-responsable">Cambiar a Responsable</button>
+            </div>
+          </div>
+          <!-- Debajo de la edad, en fila completa (v1.1) -->
+          <div class="col-12">
+            <details>
+              <summary class="small">Calcular la edad con la fecha de nacimiento</summary>
+              <div class="mt-2">
+                <label class="form-label small mb-1" data-campo="nacimiento">Fecha de nacimiento<span class="visually-hidden num-persona"></span></label>
+                <input type="date" class="form-control campo-nacimiento">
+                <div class="invalid-feedback error-nacimiento"></div>
+                <p class="small mt-1 mb-0 nac-resultado"></p>
+              </div>
+            </details>
           </div>
           <div class="col-12">
             <div class="bloque-paquete">
@@ -211,15 +213,6 @@
             </div>
           </div>
         </div>
-        <details class="mt-2">
-          <summary class="small">Calcular la edad con la fecha de nacimiento</summary>
-          <div class="mt-2">
-            <label class="form-label small mb-1" data-campo="nacimiento">Fecha de nacimiento<span class="visually-hidden num-persona"></span></label>
-            <input type="date" class="form-control campo-nacimiento">
-            <div class="invalid-feedback error-nacimiento"></div>
-            <p class="small mt-1 mb-0 nac-resultado"></p>
-          </div>
-        </details>
       </div>
     </div>
   </template>

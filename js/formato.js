@@ -1,8 +1,8 @@
 /*
- * Formato y textos de la Calculadora de cuotas de la Conferencia 2027.
+ * Formato y textos de la Calculadora de costos de la Conferencia 2027.
  *
  * Funciones puras: moneda, fechas, lectura de números y textos para la pantalla y el resumen.
- * Ver especificacion-tecnica.md, sección 6.
+ * Ver especificacion-tecnica.md, sección 6, y especificacion-tecnica-cambios-v1.1.md y -v1.2.md.
  *
  * Navegador: window.ConfeFormato. Node: module.exports.
  */
@@ -20,6 +20,8 @@
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
     'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const CATEGORIAS = { SinCargo: 'Sin cargo', Nino: 'Niño', Adulto: 'Adulto' };
+  const ROLES = { Responsable: 'Responsable', Dependiente: 'Familiar a cargo' };
+  const AVISO_AJUSTE_IPC = 'Las cuotas que se paguen después de la conferencia se ajustan por IPC.';
 
   // ---------------------------------------------------------------------------
   // Números y moneda
@@ -116,17 +118,37 @@
     return CATEGORIAS[categoria] || categoria;
   }
 
-  function textoDias(dias) {
-    return plural(dias, 'día', 'días');
+  // "Dependiente" -> "Familiar a cargo" (cambio 5 de la v1.1). El valor interno no cambia.
+  function textoRol(rol) {
+    return ROLES[rol] || rol;
   }
 
-  // Sección 6.1 de la especificación técnica.
-  function textoPlan(plan) {
-    if (plan.cantidad === 0) return 'No quedan cuotas';
-    if (plan.cantidad === 1) return `1 cuota de ${pesos(plan.ultimaCuota)}`;
-    if (plan.ultimaCuota === plan.montoCuota) return `${plan.cantidad} cuotas de ${pesos(plan.montoCuota)}`;
-    return `${plural(plan.cantidad - 1, 'cuota', 'cuotas')} de ${pesos(plan.montoCuota)} ` +
-      `y una última de ${pesos(plan.ultimaCuota)}`;
+  // C7 (v1.2): lo que carga cada atajo, debajo del nombre del botón.
+  // ["Responsable", "Responsable", "Dependiente"] -> "2 responsables y 1 familiar a cargo".
+  function textoComposicion(roles) {
+    const responsables = roles.filter(rol => rol === 'Responsable').length;
+    const familiares = roles.length - responsables;
+    const partes = [];
+    if (responsables > 0) partes.push(plural(responsables, 'responsable', 'responsables'));
+    if (familiares > 0) partes.push(plural(familiares, 'familiar a cargo', 'familiares a cargo'));
+    return unirConY(partes);
+  }
+
+  // R20 (v1.2): aviso en la fila de un familiar a cargo de 18 años o más.
+  function avisoRolAdulto(config) {
+    return `¿Es tu esposo o esposa? Tiene que ser Responsable para tener el ${config.reglas.porcentajeDescuento}% de descuento.`;
+  }
+
+  // R20 (v1.2): se suma al anuncio del total para lectores de pantalla. Los números empiezan en 1.
+  function anuncioRevisarRol(numeros) {
+    if (numeros.length === 0) return '';
+    return numeros.length === 1
+      ? `Revisá el rol de la persona ${numeros[0]}.`
+      : `Revisá el rol de las personas ${unirConY(numeros.map(String))}.`;
+  }
+
+  function textoDias(dias) {
+    return plural(dias, 'día', 'días');
   }
 
   function unirConY(partes) {
@@ -180,6 +202,12 @@
     return `Desde el ${fecha(sumarDias(evento.fin, 1))} se paga el valor de lista actualizado por inflación, sin descuento.`;
   }
 
+  // Cambio 4 de la v1.1: aclaración del ajuste por IPC. Va debajo del aviso de período,
+  // salvo después de la conferencia, donde ese aviso ya dice que la lista está actualizada.
+  function avisoAjuste(periodo) {
+    return periodo === 'ListaActualizada' ? '' : AVISO_AJUSTE_IPC;
+  }
+
   // R12
   function avisoReferencia(version) {
     return `Los importes actualizados todavía no fueron anunciados. Se muestra el total con la lista ${version} como referencia.`;
@@ -216,7 +244,6 @@
       lineaTotal(resultado, config)
     ];
     if (resultado.lista.esReferencia) lineas.push('Los importes actualizados todavía no fueron anunciados.');
-    lineas.push(`Plan: ${textoPlan(resultado.cuotas)}`);
     lineas.push(`Los pagos son en ${evento.formaDePago}.`);
     return lineas.join('\n');
   }
@@ -235,10 +262,14 @@
     fechaEnZona,
     fechasEvento,
     textoCategoria,
+    textoRol,
+    textoComposicion,
+    avisoRolAdulto,
+    anuncioRevisarRol,
     textoDias,
-    textoPlan,
     textoGrupo,
     avisoPeriodo,
+    avisoAjuste,
     avisoReferencia,
     textoComparacion,
     resumen,

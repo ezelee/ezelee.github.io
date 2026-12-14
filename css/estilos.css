@@ -28,12 +28,6 @@ summary {
   cursor: pointer;
 }
 
-/* "Cambié de paquete" cerrado: sin la línea inferior del encabezado de la tarjeta */
-details.card:not([open]) > summary.card-header {
-  border-bottom: 0;
-  border-radius: var(--bs-card-inner-border-radius);
-}
-
 /* Área temporal para copiar en navegadores sin portapapeles moderno */
 .copia-oculta {
   position: fixed;

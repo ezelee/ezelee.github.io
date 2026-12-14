@@ -1,8 +1,8 @@
-# Calculadora de cuotas · Conferencia 2027
+# Calculadora de costos · Conferencia 2027
 
 Sitio estático (HTML + Bootstrap 5.3 + JavaScript, sin compilación) para GitHub Pages.
-Calcula el total por persona, matrimonio o familia, el descuento de grupo familiar y el plan de cuotas.
-No guarda datos.
+Calcula el total por persona, matrimonio o familia y el descuento de grupo familiar.
+No calcula cuotas (se quitaron en la v1.1). No guarda datos.
 
 ## Archivos
 
@@ -31,4 +31,7 @@ No guarda datos.
 3. Abrir `tests/` para confirmar que la configuración es válida. Si algo quedó mal escrito, la calculadora muestra
    "Error en la configuración" con el detalle.
 
-Especificación funcional y técnica: `analisis-funcional.md` y `especificacion-tecnica.md` (fuera de este sitio).
+Especificación funcional y técnica: `analisis-funcional.md` y `especificacion-tecnica.md` (v1.0), más los cambios
+de la v1.1 en `analisis-funcional-cambios-v1.1.md` y `especificacion-tecnica-cambios-v1.1.md`, y los de la v1.2
+(atajos y aviso de rol) en `analisis-funcional-cambios-v1.2.md` y `especificacion-tecnica-cambios-v1.2.md`
+(fuera de este sitio).

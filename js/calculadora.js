@@ -1,8 +1,10 @@
 /*
- * Motor de cálculo de la Calculadora de cuotas de la Conferencia 2027.
+ * Motor de cálculo de la Calculadora de costos de la Conferencia 2027.
  *
  * Funciones puras: no leen el reloj, el DOM ni variables globales; todo entra por parámetro.
- * Implementa las reglas R1 a R17 de analisis-funcional.md (especificacion-tecnica.md, sección 5).
+ * Implementa las reglas R1 a R12 de analisis-funcional.md, con los cambios de
+ * analisis-funcional-cambios-v1.1.md y -v1.2.md (especificacion-tecnica.md, sección 5, y
+ * especificacion-tecnica-cambios-v1.1.md y -v1.2.md). Desde la v1.1 no calcula cuotas.
  *
  * Navegador: window.ConfeCalculadora. Node: module.exports.
  */
@@ -17,12 +19,21 @@
 })(globalThis, function () {
   'use strict';
 
+  // Valores internos. En pantalla, "Dependiente" se muestra como "Familiar a cargo" (formato.js, textoRol).
   const ROL = Object.freeze({ RESPONSABLE: 'Responsable', DEPENDIENTE: 'Dependiente' });
   const CATEGORIA = Object.freeze({ SIN_CARGO: 'SinCargo', NINO: 'Nino', ADULTO: 'Adulto' });
   const PERIODO = Object.freeze({
     CON_DESCUENTO: 'ConDescuento',
     LISTA_SIN_DESCUENTO: 'ListaSinDescuento',
     LISTA_ACTUALIZADA: 'ListaActualizada'
+  });
+
+  // Atajos de la pantalla (v1.2, C7): roles de las filas que carga cada botón, con las edades vacías.
+  const ATAJOS = Object.freeze({
+    sola: Object.freeze([ROL.RESPONSABLE]),
+    matrimonio: Object.freeze([ROL.RESPONSABLE, ROL.RESPONSABLE]),
+    matrimonioConHijos: Object.freeze([ROL.RESPONSABLE, ROL.RESPONSABLE, ROL.DEPENDIENTE]),
+    adultoConNino: Object.freeze([ROL.RESPONSABLE, ROL.DEPENDIENTE])
   });
 
   // ---------------------------------------------------------------------------
@@ -95,7 +106,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Validaciones (sección 5.3 funcional; V7 ampliada y V10 nueva)
+  // Validaciones (sección 5.3 funcional). V7, V9 y V10 se retiraron en la v1.1 junto con las cuotas.
   // ---------------------------------------------------------------------------
 
   function error(codigo, mensaje, campo, indice) {
@@ -118,7 +129,7 @@
     }
     if (responsables > reglas.maximoResponsables) {
       errores.push(error('V3', `Un grupo puede tener hasta ${reglas.maximoResponsables} responsables. ` +
-        'Las demás personas se agregan como dependientes.', 'personas'));
+        'Las demás personas se agregan como familiares a cargo.', 'personas'));
     }
     const paquetes = paquetesDisponibles(config);
     personas.forEach((persona, indice) => {
@@ -140,26 +151,24 @@
     return esFechaISO(fechaPago) ? [] : [error('V8', 'La fecha de pago no es válida.', 'fechaPago')];
   }
 
-  // Modo cálculo (5.1): V1 a V8.
+  // V1 a V6 y V8.
   function validarCalculo(entrada, config) {
-    const errores = validarPersonas(entrada.personas, config);
-    const tope = config.reglas.topeCuotas;
-    if (!esEnteroEntre(entrada.cuotas, 1, tope)) {
-      errores.push(error('V7', `La cantidad de cuotas debe ser un número entero entre 1 y ${tope}.`, 'cuotas'));
-    }
-    return errores.concat(validarFechaPago(entrada.fechaPago));
+    return validarPersonas(entrada.personas, config).concat(validarFechaPago(entrada.fechaPago));
   }
 
-  // Modo cambio de paquete (5.2): V1 a V6, V8, V9 y V10.
-  function validarCambio(entrada, config) {
-    const errores = validarPersonas(entrada.personas, config).concat(validarFechaPago(entrada.fechaPago));
-    if (!(Number.isInteger(entrada.montoCuota) && entrada.montoCuota > 0)) {
-      errores.push(error('V9', 'El monto de la cuota debe ser mayor a cero.', 'montoCuota'));
-    }
-    if (!(Number.isInteger(entrada.totalPagado) && entrada.totalPagado >= 0)) {
-      errores.push(error('V10', 'El total pagado debe ser un número de 0 en adelante.', 'totalPagado'));
-    }
-    return errores;
+  // R20 (v1.2): familiares a cargo de 18 años o más cuando el grupo tiene menos de 2 responsables.
+  // Casi siempre es el cónyuge cargado con el rol equivocado, que pierde el descuento (R7).
+  // Es un aviso, no un error: también puede ser un hijo mayor, así que no frena el cálculo.
+  // Devuelve las posiciones (desde 0) de esas personas.
+  function posiblesConyuges(personas, config) {
+    const reglas = config.reglas;
+    const responsables = personas.filter(persona => persona.rol === ROL.RESPONSABLE).length;
+    if (responsables >= reglas.maximoResponsables) return [];
+    return personas.reduce((indices, persona, indice) => {
+      if (persona.rol === ROL.DEPENDIENTE &&
+        esEnteroEntre(persona.edad, reglas.edadMinimaResponsable, reglas.edadMaxima)) indices.push(indice);
+      return indices;
+    }, []);
   }
 
   function exigirSinErrores(errores) {
@@ -176,8 +185,10 @@
     return lineas.reduce((total, linea) => total + linea[campo], 0);
   }
 
-  // R4 a R9, para una entrada ya validada.
-  function calcularTotales(personas, fechaPago, config) {
+  // R1 a R12. Lanza Error si la entrada no pasa validarCalculo.
+  function calcular(entrada, config) {
+    exigirSinErrores(validarCalculo(entrada, config));
+    const { personas, fechaPago } = entrada;
     const reglas = config.reglas;
     const responsables = personas.filter(persona => persona.rol === ROL.RESPONSABLE).length;
     const dependientes = personas.length - responsables;
@@ -226,39 +237,6 @@
     };
   }
 
-  // R15: cuotas iguales en pesos enteros; la última absorbe el resto.
-  function planDeCuotas(total, cantidad) {
-    const montoCuota = Math.floor(total / cantidad);
-    return { cantidad, montoCuota, ultimaCuota: total - montoCuota * (cantidad - 1) };
-  }
-
-  // R17: el monto de la cuota no cambia; cambia la cantidad de cuotas restantes.
-  function cuotasRestantes(nuevoTotal, totalPagado, montoCuota) {
-    const saldo = nuevoTotal - totalPagado;
-    if (saldo <= 0) return { cantidad: 0, montoCuota, ultimaCuota: 0 };
-    const cantidad = Math.ceil(saldo / montoCuota);
-    return { cantidad, montoCuota, ultimaCuota: saldo - montoCuota * (cantidad - 1) };
-  }
-
-  // Modo cálculo (5.1). Lanza Error si la entrada no pasa validarCalculo.
-  function calcular(entrada, config) {
-    exigirSinErrores(validarCalculo(entrada, config));
-    const resultado = calcularTotales(entrada.personas, entrada.fechaPago, config);
-    resultado.cuotas = planDeCuotas(resultado.total, entrada.cuotas);
-    return resultado;
-  }
-
-  // Modo cambio de paquete (5.2). Lanza Error si la entrada no pasa validarCambio.
-  function calcularCambio(entrada, config) {
-    exigirSinErrores(validarCambio(entrada, config));
-    const nuevoTotal = calcularTotales(entrada.personas, entrada.fechaPago, config).total;
-    return {
-      nuevoTotal,
-      saldo: nuevoTotal - entrada.totalPagado,
-      cuotasRestantes: cuotasRestantes(nuevoTotal, entrada.totalPagado, entrada.montoCuota)
-    };
-  }
-
   // ---------------------------------------------------------------------------
   // Configuración (sección 9). Lanza Error con todos los problemas encontrados.
   // ---------------------------------------------------------------------------
@@ -283,7 +261,7 @@
       exigir(esFechaISO(reglas[clave]), `reglas.${clave} no es una fecha aaaa-mm-dd.`));
     exigir(typeof reglas.porcentajeDescuento === 'number' && reglas.porcentajeDescuento >= 0 &&
       reglas.porcentajeDescuento <= 100, 'reglas.porcentajeDescuento tiene que estar entre 0 y 100.');
-    ['edadMinimaNino', 'edadMaximaNino', 'edadMinimaResponsable', 'edadMaxima', 'maximoResponsables', 'topeCuotas']
+    ['edadMinimaNino', 'edadMaximaNino', 'edadMinimaResponsable', 'edadMaxima', 'maximoResponsables']
       .forEach(clave => exigir(esEnteroNoNegativo(reglas[clave]), `reglas.${clave} tiene que ser un entero de 0 en adelante.`));
 
     const conPaquetes = listas.filter(lista => lista && tienePaquetes(lista));
@@ -315,6 +293,7 @@
     ROL,
     CATEGORIA,
     PERIODO,
+    ATAJOS,
     esFechaISO,
     edadAl,
     categoriaPorEdad,
@@ -323,10 +302,7 @@
     paquetesDisponibles,
     validarConfig,
     validarCalculo,
-    calcular,
-    planDeCuotas,
-    validarCambio,
-    calcularCambio,
-    cuotasRestantes
+    posiblesConyuges,
+    calcular
   };
 });

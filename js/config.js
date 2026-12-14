@@ -1,5 +1,5 @@
 /*
- * Configuración de la Calculadora de cuotas de la Conferencia 2027.
+ * Configuración de la Calculadora de costos de la Conferencia 2027.
  *
  * Es el ÚNICO archivo que hay que editar cuando cambian los importes o las reglas.
  * - Importes en pesos enteros, sin puntos ni decimales (230000, no 230.000).
@@ -29,8 +29,7 @@
       "edadMaximaNino": 12,
       "edadMinimaResponsable": 18,
       "edadMaxima": 110,
-      "maximoResponsables": 2,
-      "topeCuotas": 60
+      "maximoResponsables": 2
     },
     "listas": [
       {

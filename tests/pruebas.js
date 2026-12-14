@@ -1,6 +1,8 @@
 /*
- * Pruebas de la Calculadora de cuotas de la Conferencia 2027.
- * Casos de la sección 7 de analisis-funcional.md, validaciones y textos (especificacion-tecnica.md, sección 9).
+ * Pruebas de la Calculadora de costos de la Conferencia 2027.
+ * Casos de la sección 7 de analisis-funcional.md, validaciones y textos (especificacion-tecnica.md, sección 9),
+ * con los cambios de la v1.1 (especificacion-tecnica-cambios-v1.1.md, sección 7) y de la v1.2
+ * (especificacion-tecnica-cambios-v1.2.md, sección 7).
  *
  * Navegador: abrir tests/index.html.
  * Node 18 o superior: node tests/pruebas.js   (sale con código 1 si alguna falla)
@@ -24,7 +26,7 @@
     evento: { nombre: 'Conferencia 2027', inicio: '2027-01-21', fin: '2027-01-24',
       zonaHoraria: 'America/Argentina/Buenos_Aires', formaDePago: 'efectivo' },
     reglas: { fechaCorteEdad: '2027-01-21', ultimoDiaConDescuento: '2027-01-20', porcentajeDescuento: 10,
-      edadMinimaNino: 3, edadMaximaNino: 12, edadMinimaResponsable: 18, edadMaxima: 110, maximoResponsables: 2, topeCuotas: 60 },
+      edadMinimaNino: 3, edadMaximaNino: 12, edadMinimaResponsable: 18, edadMaxima: 110, maximoResponsables: 2 },
     listas: [
       { version: 'v1', aplicaHasta: '2027-01-24', paquetes: [
         { codigo: 'D4', nombre: '4 días (tres noches)', noches: 3, dias: 4, adulto: 230000, nino: 115000 },
@@ -75,8 +77,8 @@
     });
   }
 
-  function calcular(fechaPago, composicion, cuotas, conf) {
-    return Calc.calcular({ fechaPago, cuotas: cuotas || 1, personas: grupo(composicion) }, conf || config);
+  function calcular(fechaPago, composicion, conf) {
+    return Calc.calcular({ fechaPago, personas: grupo(composicion) }, conf || config);
   }
 
   function codigos(errores) {
@@ -118,8 +120,8 @@
     });
   });
 
-  prueba('7.1 Total y descuento', 'CP-04: salida completa igual a la sección 5.1', () => {
-    const r = calcular(HOY, CP04, 5);
+  prueba('7.1 Total y descuento', 'CP-04: salida completa igual a la sección 5.1, sin cuotas (v1.1)', () => {
+    const r = calcular(HOY, CP04);
     const linea = (rol, edad, categoria, precioLista, descuento) =>
       ({ rol, edad, categoria, paquete: 'D4', precioLista, entraEnBaseDescuento: true, descuento, precioFinal: precioLista - descuento });
     esperar(r, {
@@ -134,8 +136,7 @@
       ],
       totalLista: 690000,
       descuento: 69000,
-      total: 621000,
-      cuotas: { cantidad: 5, montoCuota: 124200, ultimaCuota: 124200 }
+      total: 621000
     });
   });
 
@@ -151,7 +152,7 @@
   });
 
   prueba('7.1 Total y descuento', 'Menor de 3 con paquete elegido: igual no paga y no muestra paquete', () => {
-    const r = Calc.calcular({ fechaPago: HOY, cuotas: 1, personas: [
+    const r = Calc.calcular({ fechaPago: HOY, personas: [
       { rol: 'Responsable', edad: 35, paquete: 'D4' }, { rol: 'Dependiente', edad: 2, paquete: 'D4' }] }, config);
     esperar([r.lineas[1].paquete, r.lineas[1].precioLista, r.total], [null, 0, 207000]);
   });
@@ -186,53 +187,16 @@
     esperar([Calc.edadAl('2027-01-21', '2027-01-21'), Calc.edadAl('2027-01-22', '2027-01-21')], [0, -1]);
   });
 
-  // ---------------------------------------------------------------------------
-  // 7.3 Plan de cuotas
-  // ---------------------------------------------------------------------------
-
-  [
-    [621000, 5, 124200, 124200, '5 cuotas de $ 124.200'],
-    [644000, 3, 214666, 214668, '2 cuotas de $ 214.666 y una última de $ 214.668'],
-    [414000, 1, 414000, 414000, '1 cuota de $ 414.000'],
-    [310500, 4, 77625, 77625, '4 cuotas de $ 77.625'],
-    [874000, 7, 124857, 124858, '6 cuotas de $ 124.857 y una última de $ 124.858']
-  ].forEach(([total, cantidad, monto, ultima, texto]) => {
-    prueba('7.3 Plan de cuotas', `${total} en ${cantidad} -> ${texto}`, () => {
-      const plan = Calc.planDeCuotas(total, cantidad);
-      esperar(plan, { cantidad, montoCuota: monto, ultimaCuota: ultima });
-      esperar(Fmt.textoPlan(plan), texto);
-    });
+  // 7.3 (plan de cuotas) y 7.4 (cambio de paquete) se retiraron en la v1.1, junto con esas funciones.
+  prueba('v1.1 Sin cuotas', 'El motor y el formato ya no exponen cuotas ni cambio de paquete', () => {
+    esperar(['planDeCuotas', 'cuotasRestantes', 'calcularCambio', 'validarCambio'].map(f => typeof Calc[f]),
+      ['undefined', 'undefined', 'undefined', 'undefined']);
+    esperar(typeof Fmt.textoPlan, 'undefined');
   });
 
-  // ---------------------------------------------------------------------------
-  // 7.4 Cambio de paquete
-  // ---------------------------------------------------------------------------
-
-  prueba('7.4 Cambio de paquete', 'Total inicial a 3 días: 486.000 en 5 cuotas de 97.200', () => {
-    const r = calcular(HOY, 'Resp 40/D3; Resp 38/D3; Dep 8/D3; Dep 10/D3', 5);
-    esperar([r.total, r.cuotas.montoCuota], [486000, 97200]);
-  });
-
-  prueba('7.4 Cambio de paquete', 'Todos a 4 días tras pagar 194.400: saldo 426.600, 4 de 97.200 y una de 37.800', () => {
-    const r = Calc.calcularCambio({ fechaPago: HOY, montoCuota: 97200, totalPagado: 194400, personas: grupo(CP04) }, config);
-    esperar(r, { nuevoTotal: 621000, saldo: 426600, cuotasRestantes: { cantidad: 5, montoCuota: 97200, ultimaCuota: 37800 } });
-    esperar(Fmt.textoPlan(r.cuotasRestantes), '4 cuotas de $ 97.200 y una última de $ 37.800');
-  });
-
-  prueba('7.4 Cambio de paquete', 'Sin cambio quedaban 3 cuotas de 97.200', () => {
-    esperar(Calc.cuotasRestantes(486000, 194400, 97200), { cantidad: 3, montoCuota: 97200, ultimaCuota: 97200 });
-  });
-
-  prueba('7.4 Cambio de paquete', 'Saldo 0 y saldo negativo: no quedan cuotas', () => {
-    esperar(Calc.cuotasRestantes(500000, 500000, 100000), { cantidad: 0, montoCuota: 100000, ultimaCuota: 0 });
-    esperar(Calc.cuotasRestantes(400000, 500000, 100000), { cantidad: 0, montoCuota: 100000, ultimaCuota: 0 });
-    esperar(Fmt.textoPlan({ cantidad: 0, montoCuota: 100000, ultimaCuota: 0 }), 'No quedan cuotas');
-  });
-
-  prueba('7.4 Cambio de paquete', 'Saldo menor que la cuota: "1 cuota de $ 37.800"', () => {
-    const plan = Calc.cuotasRestantes(232200, 194400, 97200);
-    esperar(plan, { cantidad: 1, montoCuota: 97200, ultimaCuota: 37800 });
-    esperar(Fmt.textoPlan(plan), '1 cuota de $ 37.800');
+  prueba('v1.1 Sin cuotas', 'Una entrada con "cuotas" (de la v1.0) da el mismo resultado: el campo se ignora', () => {
+    const conCuotas = Calc.calcular({ fechaPago: HOY, cuotas: 5, personas: grupo(CP04) }, config);
+    esperar(conCuotas, calcular(HOY, CP04));
   });
 
   // ---------------------------------------------------------------------------
@@ -255,26 +219,31 @@
   });
 
   prueba('Listas', 'Con lista v2 cargada: CP-04 el 25/01 usa v2 sin descuento', () => {
-    const r = calcular('2027-01-25', CP04, 1, configConV2);
+    const r = calcular('2027-01-25', CP04, configConV2);
     esperar([r.lista, r.descuento, r.total], [{ version: 'v2', esReferencia: false }, 0, 759000]);
   });
 
   prueba('Listas', 'Con lista v2 cargada: el 24/01 sigue usando v1', () => {
-    esperar(calcular('2027-01-24', CP04, 1, configConV2).total, 690000);
+    esperar(calcular('2027-01-24', CP04, configConV2).total, 690000);
   });
 
   // ---------------------------------------------------------------------------
   // Validaciones (5.3)
   // ---------------------------------------------------------------------------
 
-  const entradaValida = () => ({ fechaPago: HOY, cuotas: 1, personas: grupo(CP04) });
+  const entradaValida = () => ({ fechaPago: HOY, personas: grupo(CP04) });
   const conPersonas = texto => Object.assign(entradaValida(), { personas: texto ? grupo(texto) : [] });
 
   prueba('Validaciones', 'Entrada válida: sin errores', () => esperar(Calc.validarCalculo(entradaValida(), config), []));
   prueba('Validaciones', 'V1: sin personas', () => esperar(codigos(Calc.validarCalculo(conPersonas(''), config)), ['V1']));
   prueba('Validaciones', 'V2: sin responsables', () => esperar(codigos(Calc.validarCalculo(conPersonas('Dep 40/D4'), config)), ['V2']));
-  prueba('Validaciones', 'V3: tres responsables', () => {
-    esperar(codigos(Calc.validarCalculo(conPersonas('Resp 40/D4; Resp 38/D4; Resp 70/D4'), config)), ['V3']);
+  prueba('Validaciones', 'V3 (CP-20): tres responsables, con el mensaje que dice "familiares a cargo"', () => {
+    esperar(Calc.validarCalculo(conPersonas('Resp 40/D4; Resp 38/D4; Resp 70/D4'), config), [{
+      codigo: 'V3',
+      mensaje: 'Un grupo puede tener hasta 2 responsables. Las demás personas se agregan como familiares a cargo.',
+      campo: 'personas',
+      indice: null
+    }]);
   });
   prueba('Validaciones', 'V4: responsable de 17', () => {
     const errores = Calc.validarCalculo(conPersonas('Resp 17/D4; Dep 5/D4'), config);
@@ -298,30 +267,21 @@
   prueba('Validaciones', 'V6: menor de 3 sin paquete no es error', () => {
     esperar(Calc.validarCalculo(conPersonas('Resp 35/D4; Dep 2/-'), config), []);
   });
-  prueba('Validaciones', 'V7: cuotas 0, 61, 1,5 o vacía; 60 es válido', () => {
-    [0, 61, 1.5, null, NaN].forEach(cuotas => {
-      esperar(codigos(Calc.validarCalculo(Object.assign(entradaValida(), { cuotas }), config)), ['V7']);
-    });
-    esperar(Calc.validarCalculo(Object.assign(entradaValida(), { cuotas: 60 }), config), []);
-  });
   prueba('Validaciones', 'V8: fecha de pago inválida', () => {
     ['2026-02-30', '', '15/12/2026', undefined].forEach(fechaPago => {
       esperar(codigos(Calc.validarCalculo(Object.assign(entradaValida(), { fechaPago }), config)), ['V8']);
     });
   });
-  prueba('Validaciones', 'V9 y V10: cuota menor o igual a 0 y total pagado negativo o vacío', () => {
-    const base = { fechaPago: HOY, personas: grupo(CP04) };
-    esperar(codigos(Calc.validarCambio(Object.assign({}, base, { montoCuota: 0, totalPagado: -1 }), config)), ['V9', 'V10']);
-    esperar(codigos(Calc.validarCambio(Object.assign({}, base, { montoCuota: null, totalPagado: null }), config)), ['V9', 'V10']);
-    esperar(Calc.validarCambio(Object.assign({}, base, { montoCuota: 97200, totalPagado: 0 }), config), []);
-  });
-  prueba('Validaciones', 'calcular y calcularCambio rechazan una entrada inválida', () => {
+  prueba('Validaciones', 'calcular rechaza una entrada inválida', () => {
     esperarError(() => Calc.calcular(conPersonas(''), config));
-    esperarError(() => Calc.calcularCambio({ fechaPago: HOY, personas: grupo(CP04), montoCuota: 0, totalPagado: 0 }, config));
+    esperarError(() => Calc.calcular(Object.assign(entradaValida(), { fechaPago: '2026-02-30' }), config));
   });
 
   prueba('Configuración', 'La configuración publicada (js/config.js) es válida', () => Calc.validarConfig(configPublicada));
   prueba('Configuración', 'Los datos fijos de las pruebas son válidos', () => Calc.validarConfig(config));
+  prueba('Configuración', 'La configuración publicada ya no tiene topeCuotas (v1.1)', () => {
+    esperar('topeCuotas' in configPublicada.reglas, false);
+  });
   prueba('Configuración', 'Precio escrito como texto: error', () => {
     const rota = copiar(config);
     rota.listas[0].paquetes[0].adulto = '230.000';
@@ -336,6 +296,86 @@
     const rota = copiar(config);
     rota.listas[0].paquetes = [];
     esperarError(() => Calc.validarConfig(rota));
+  });
+
+  // ---------------------------------------------------------------------------
+  // v1.2: atajos (C7) y aviso de rol (C8, R20)
+  // ---------------------------------------------------------------------------
+
+  // Arma la composición "Resp 40/D4; Dep 8/D4" con los roles de un atajo y las edades dadas, todos a 4 días.
+  function conAtajo(nombre, edades) {
+    return Calc.ATAJOS[nombre].map((rol, i) => `${rol === 'Responsable' ? 'Resp' : 'Dep'} ${edades[i]}/D4`).join('; ');
+  }
+
+  const revisar = texto => Calc.posiblesConyuges(grupo(texto), config);
+
+  prueba('v1.2 Atajos', 'CP-22: los cuatro atajos y lo que carga cada uno', () => {
+    esperar(Calc.ATAJOS, {
+      sola: ['Responsable'],
+      matrimonio: ['Responsable', 'Responsable'],
+      matrimonioConHijos: ['Responsable', 'Responsable', 'Dependiente'],
+      adultoConNino: ['Responsable', 'Dependiente']
+    });
+  });
+  prueba('v1.2 Atajos', 'CP-22: texto debajo de cada botón', () => {
+    esperar(['sola', 'matrimonio', 'matrimonioConHijos', 'adultoConNino'].map(a => Fmt.textoComposicion(Calc.ATAJOS[a])), [
+      '1 responsable',
+      '2 responsables',
+      '2 responsables y 1 familiar a cargo',
+      '1 responsable y 1 familiar a cargo'
+    ]);
+  });
+  prueba('v1.2 Atajos', 'textoComposicion con varios familiares a cargo', () => {
+    esperar(Fmt.textoComposicion(['Responsable', 'Dependiente', 'Dependiente']), '1 responsable y 2 familiares a cargo');
+  });
+  prueba('v1.2 Atajos', 'CP-23: "Un adulto con un niño" con 40 y 8 da CP-07 ($ 310.500), sin aviso de rol', () => {
+    const composicion = conAtajo('adultoConNino', [40, 8]);
+    esperar([calcular(HOY, composicion).total, revisar(composicion)], [310500, []]);
+  });
+  prueba('v1.2 Atajos', 'CP-24: "Matrimonio con hijos" con 40, 38 y 8 da $ 517.500', () => {
+    const r = calcular(HOY, conAtajo('matrimonioConHijos', [40, 38, 8]));
+    esperar([r.totalLista, r.descuento, r.total], [575000, 57500, 517500]);
+  });
+
+  prueba('v1.2 Aviso de rol', 'CP-25: esposa como familiar a cargo: $ 644.000 y aviso en la persona 2', () => {
+    const composicion = 'Resp 40/D4; Dep 38/D4; Dep 8/D4; Dep 10/D4';
+    const r = calcular(HOY, composicion);
+    esperar([r.totalLista, r.descuento, r.total, r.lineas[1].entraEnBaseDescuento, revisar(composicion)],
+      [690000, 46000, 644000, false, [1]]);
+  });
+  prueba('v1.2 Aviso de rol', 'CP-26: con la esposa como responsable vuelve a CP-04 ($ 621.000) y no hay aviso', () => {
+    esperar([calcular(HOY, CP04).total, revisar(CP04)], [621000, []]);
+  });
+  prueba('v1.2 Aviso de rol', 'CP-27: familiar a cargo de 17 con un responsable: sin aviso', () => {
+    esperar(revisar('Resp 45/D4; Dep 17/D4'), []);
+  });
+  prueba('v1.2 Aviso de rol', 'CP-28: familiar a cargo de 18 con un responsable: aviso, y el total no cambia', () => {
+    const composicion = 'Resp 45/D4; Dep 18/D4';
+    esperar([revisar(composicion), calcular(HOY, composicion).total], [[1], 437000]);
+  });
+  prueba('v1.2 Aviso de rol', 'CP-29: matrimonio con un hijo de 20: sin aviso (ya hay 2 responsables)', () => {
+    esperar(revisar('Resp 48/D4; Resp 46/D4; Dep 20/D4'), []);
+  });
+  prueba('v1.2 Aviso de rol', 'CP-30: sin responsables y un familiar a cargo de 40: aviso y V2', () => {
+    const composicion = 'Dep 40/D4; Dep 8/D4';
+    esperar([revisar(composicion), codigos(Calc.validarCalculo(conPersonas(composicion), config))], [[0], ['V2']]);
+  });
+  prueba('v1.2 Aviso de rol', 'Edad vacía o inválida en un familiar a cargo: sin aviso', () => {
+    [null, NaN, 111].forEach(edad => {
+      esperar(Calc.posiblesConyuges([{ rol: 'Responsable', edad: 40, paquete: 'D4' },
+        { rol: 'Dependiente', edad, paquete: 'D4' }], config), []);
+    });
+  });
+  prueba('v1.2 Aviso de rol', 'Dos familiares a cargo adultos con un responsable: aviso en los dos', () => {
+    esperar(revisar('Resp 70/D4; Dep 45/D4; Dep 8/D4; Dep 19/D4'), [1, 3]);
+  });
+  prueba('v1.2 Aviso de rol', 'Textos del aviso y del anuncio para lectores de pantalla', () => {
+    esperar([Fmt.avisoRolAdulto(config), Fmt.anuncioRevisarRol([]), Fmt.anuncioRevisarRol([2]), Fmt.anuncioRevisarRol([2, 4])], [
+      '¿Es tu esposo o esposa? Tiene que ser Responsable para tener el 10% de descuento.',
+      '',
+      'Revisá el rol de la persona 2.',
+      'Revisá el rol de las personas 2 y 4.'
+    ]);
   });
 
   // ---------------------------------------------------------------------------
@@ -381,16 +421,22 @@
       'Desde el 25/01/2027 se paga el valor de lista actualizado por inflación, sin descuento.'
     ]);
   });
+  prueba('Formato', 'CP-16 a CP-18: aclaración del IPC antes y durante la conferencia, no después (v1.1)', () => {
+    const ipc = 'Las cuotas que se paguen después de la conferencia se ajustan por IPC.';
+    esperar(['ConDescuento', 'ListaSinDescuento', 'ListaActualizada'].map(Fmt.avisoAjuste), [ipc, ipc, '']);
+  });
+  prueba('Formato', 'CP-19: el rol "Dependiente" se muestra como "Familiar a cargo" (v1.1)', () => {
+    esperar([Fmt.textoRol('Responsable'), Fmt.textoRol('Dependiente')], ['Responsable', 'Familiar a cargo']);
+  });
   prueba('Formato', 'Comparación de CP-04', () => {
     esperar(Fmt.textoComparacion(calcular(HOY, CP04)),
       'Pagando después de la conferencia se pierde el descuento de $ 69.000 y se paga la lista actualizada.');
   });
-  prueba('Formato', 'Resumen de CP-04 igual al ejemplo de la sección 8.2', () => {
-    esperar(Fmt.resumen(calcular(HOY, CP04, 5), config), [
+  prueba('Formato', 'CP-21: resumen de CP-04, el de la sección 8.2 sin la línea del plan (v1.1)', () => {
+    esperar(Fmt.resumen(calcular(HOY, CP04), config), [
       'Conferencia 2027 (21 al 24 de enero)',
       'Grupo: 2 adultos y 2 niños, 4 días cada uno',
       'Total pagando hasta el 20/01: $ 621.000',
-      'Plan: 5 cuotas de $ 124.200',
       'Los pagos son en efectivo.'
     ].join('\n'));
   });
@@ -398,17 +444,18 @@
     esperar(Fmt.resumen(calcular('2027-01-21', CP04), config).split('\n')[2], 'Total pagando del 21/01 al 24/01: $ 690.000');
   });
   prueba('Formato', 'Resumen después de la conferencia sin lista v2 (CP-14)', () => {
-    esperar(Fmt.resumen(calcular('2027-01-25', CP04), config).split('\n').slice(2, 4), [
+    esperar(Fmt.resumen(calcular('2027-01-25', CP04), config).split('\n').slice(2), [
       'Total de referencia (lista v1): $ 690.000',
-      'Los importes actualizados todavía no fueron anunciados.'
+      'Los importes actualizados todavía no fueron anunciados.',
+      'Los pagos son en efectivo.'
     ]);
   });
   prueba('Formato', 'Resumen después de la conferencia con lista v2', () => {
-    esperar(Fmt.resumen(calcular('2027-01-25', CP04, 1, configConV2), configConV2).split('\n')[2],
+    esperar(Fmt.resumen(calcular('2027-01-25', CP04, configConV2), configConV2).split('\n')[2],
       'Total pagando desde el 25/01: $ 759.000');
   });
   prueba('Formato', 'Enlace de WhatsApp', () => {
-    esperar(Fmt.enlaceWhatsApp('Total: $ 621.000\nPlan'), 'https://wa.me/?text=Total%3A%20%24%20621.000%0APlan');
+    esperar(Fmt.enlaceWhatsApp('Total: $ 621.000\nGrupo'), 'https://wa.me/?text=Total%3A%20%24%20621.000%0AGrupo');
   });
 
   // ---------------------------------------------------------------------------
