@@ -2,8 +2,8 @@
  * Pantalla de la Calculadora de costos de la Conferencia 2027.
  *
  * Es el único archivo que usa el DOM y el reloj. Los cálculos están en calculadora.js y los
- * textos en formato.js. Ver especificacion-tecnica.md, sección 7, y especificacion-tecnica-cambios-v1.1.md,
- * -v1.2.md, -v1.3.md y -v1.4.md. Nunca usa innerHTML: todo el texto se escribe con textContent.
+ * textos en formato.js. Ver especificacion-tecnica-v1.5.md, sección 7.
+ * Nunca usa innerHTML: todo el texto se escribe con textContent.
  */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
 
   // Estado de la pantalla. La edad se guarda como texto, tal como se escribió.
   const estado = {
-    personas: [], // { id, rol, edadTexto, paquete, nacimiento, tocada }
+    personas: [], // { id, rol, edadTexto, paquete, tocada }
     fechaPago: ''
   };
 
@@ -94,7 +94,7 @@
   // ---------------------------------------------------------------------------
 
   function nuevaPersona(rol, paquete) {
-    return { id: siguienteId++, rol, edadTexto: '', paquete, nacimiento: '', tocada: false };
+    return { id: siguienteId++, rol, edadTexto: '', paquete, tocada: false };
   }
 
   function cargarAtajo(nombre) {
@@ -135,7 +135,7 @@
     const fila = $('tpl-persona').content.firstElementChild.cloneNode(true);
     const prefijo = 'p' + persona.id;
     fila.dataset.id = String(persona.id);
-    ['rol', 'edad', 'paquete', 'nacimiento'].forEach(nombre => {
+    ['rol', 'edad', 'paquete'].forEach(nombre => {
       const campo = fila.querySelector('.campo-' + nombre);
       campo.id = `${prefijo}-${nombre}`;
       const etiqueta = fila.querySelector(`label[data-campo="${nombre}"]`);
@@ -151,14 +151,11 @@
     const rol = fila.querySelector('.campo-rol');
     const edad = fila.querySelector('.campo-edad');
     const paquete = fila.querySelector('.campo-paquete');
-    const nacimiento = fila.querySelector('.campo-nacimiento');
 
     paquetes.forEach(p => paquete.add(new Option(p.nombre, p.codigo)));
     rol.value = persona.rol;
     edad.value = persona.edadTexto;
     paquete.value = persona.paquete;
-    nacimiento.max = config.reglas.fechaCorteEdad;
-    nacimiento.value = persona.nacimiento;
 
     rol.addEventListener('change', () => {
       persona.rol = rol.value;
@@ -177,30 +174,10 @@
     edad.addEventListener('input', () => {
       persona.edadTexto = edad.value;
       persona.tocada = true;
-      if (persona.nacimiento) { // la edad escrita a mano manda: se borra la fecha para no contradecirse
-        persona.nacimiento = '';
-        nacimiento.value = '';
-      }
-      actualizar();
-    });
-    nacimiento.addEventListener('change', () => {
-      persona.nacimiento = nacimiento.value;
-      persona.tocada = true;
-      const calculada = edadDesdeNacimiento(persona.nacimiento);
-      if (calculada !== null) {
-        persona.edadTexto = String(calculada);
-        edad.value = persona.edadTexto;
-      }
       actualizar();
     });
     fila.querySelector('.persona-quitar').addEventListener('click', () => quitarPersona(persona.id));
     return fila;
-  }
-
-  function edadDesdeNacimiento(nacimiento) {
-    const corte = config.reglas.fechaCorteEdad;
-    if (!Calc.esFechaISO(nacimiento) || nacimiento > corte) return null;
-    return Calc.edadAl(nacimiento, corte);
   }
 
   // ---------------------------------------------------------------------------
@@ -277,31 +254,10 @@
       persona.tocada ? errores.find(e => e.campo === 'edad') : null);
     marcarCampo(fila.querySelector('.campo-paquete'), fila.querySelector('.error-paquete'),
       errores.find(e => e.campo === 'paquete'));
-    dibujarNacimiento(fila, persona);
   }
 
-  function dibujarNacimiento(fila, persona) {
-    const campo = fila.querySelector('.campo-nacimiento');
-    const error = fila.querySelector('.error-nacimiento');
-    const texto = fila.querySelector('.nac-resultado');
-    if (!persona.nacimiento) {
-      marcarCampo(campo, error, null);
-      texto.textContent = '';
-      return;
-    }
-    const edad = edadDesdeNacimiento(persona.nacimiento);
-    if (edad === null) { // V11
-      marcarCampo(campo, error, { mensaje: 'La fecha de nacimiento no es válida.' });
-      texto.textContent = '';
-      return;
-    }
-    marcarCampo(campo, error, null);
-    const categoria = Fmt.textoCategoria(Calc.categoriaPorEdad(edad, config.reglas)).toLowerCase();
-    texto.textContent = `Edad al ${Fmt.fecha(config.reglas.fechaCorteEdad)}: ${edad} ${edad === 1 ? 'año' : 'años'} (${categoria}).`;
-  }
-
-  // Va dentro de Resultado, después del detalle y antes de la comparación. Se muestra siempre que
-  // la fecha de pago sea válida, aunque todavía falten edades (v1.1, cambios 1 y 4).
+  // Va dentro de Resultado, después del detalle. Se muestra siempre que la fecha de pago sea
+  // válida, aunque todavía falten edades.
   function dibujarAvisoPeriodo(periodo) {
     const aviso = $('aviso-periodo');
     aviso.hidden = periodo === null;
@@ -317,12 +273,9 @@
     $('resultado-ok').hidden = !resultado;
     $('resultado-pendiente').hidden = Boolean(resultado);
     if (!resultado) {
-      $('comparacion').hidden = true; // está fuera de #resultado-ok
       dibujarPendiente(errores);
       return;
     }
-
-    $('total').textContent = Fmt.pesos(resultado.total);
 
     const avisoReferencia = $('aviso-referencia');
     avisoReferencia.hidden = !resultado.lista.esReferencia;
@@ -335,11 +288,6 @@
     $('total-lista').textContent = Fmt.pesos(resultado.totalLista);
     $('total-descuento').textContent = resultado.descuento > 0 ? '-' + Fmt.pesos(resultado.descuento) : Fmt.pesos(0);
     $('total-pie').textContent = Fmt.pesos(resultado.total);
-
-    const comparacion = $('comparacion');
-    const mostrarComparacion = conDescuento && resultado.descuento > 0;
-    comparacion.hidden = !mostrarComparacion;
-    comparacion.textContent = mostrarComparacion ? Fmt.textoComparacion(resultado) : '';
   }
 
   function dibujarPendiente(errores) {
@@ -376,13 +324,18 @@
     nombre.textContent = `Persona ${indice + 1}`;
     const datos = document.createElement('span');
     datos.className = 'd-block small text-body-secondary';
-    datos.textContent = `${Fmt.textoRol(linea.rol)} · ${linea.edad} ${linea.edad === 1 ? 'año' : 'años'} · ${Fmt.textoCategoria(linea.categoria)}`;
+    // Los días van en este renglón, sin columna propia (v1.5). Quien no paga no tiene días.
+    const dias = linea.paquete ? Fmt.textoDias(paquetes.find(p => p.codigo === linea.paquete).dias) : '';
+    datos.textContent = [
+      Fmt.textoRol(linea.rol),
+      `${linea.edad} ${linea.edad === 1 ? 'año' : 'años'}`,
+      Fmt.textoCategoria(linea.categoria),
+      dias
+    ].filter(Boolean).join(' · ');
     persona.append(nombre, datos);
 
-    const dias = linea.paquete ? String(paquetes.find(p => p.codigo === linea.paquete).dias) : '—';
     fila.append(
       persona,
-      celda(dias),
       celda(Fmt.pesos(linea.precioLista), 'text-end importe'),
       celda(linea.descuento > 0 ? '-' + Fmt.pesos(linea.descuento) : '—', 'text-end importe'),
       celda(Fmt.pesos(linea.precioFinal), 'text-end importe')

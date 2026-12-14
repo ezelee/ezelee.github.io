@@ -31,9 +31,8 @@ No calcula cuotas (se quitaron en la v1.1). No guarda datos.
 3. Abrir `tests/` para confirmar que la configuración es válida. Si algo quedó mal escrito, la calculadora muestra
    "Error en la configuración" con el detalle.
 
-Especificación funcional y técnica: `analisis-funcional.md` y `especificacion-tecnica.md` (v1.0), más los cambios
-de la v1.1 en `analisis-funcional-cambios-v1.1.md` y `especificacion-tecnica-cambios-v1.1.md`, los de la v1.2
-(atajos y aviso de rol) en `analisis-funcional-cambios-v1.2.md` y `especificacion-tecnica-cambios-v1.2.md`, los
-de la v1.3 (atajos solo con el nombre, ayuda de roles plegable y Rol sin etiqueta) en
-`analisis-funcional-cambios-v1.3.md` y `especificacion-tecnica-cambios-v1.3.md`, y los de la v1.4 (sin pie de
-página) en `analisis-funcional-cambios-v1.4.md` y `especificacion-tecnica-cambios-v1.4.md` (fuera de este sitio).
+## Especificación
+
+El estado actual está completo en `analisis-funcional-v1.5.md` y `especificacion-tecnica-v1.5.md`, en la carpeta
+de arriba (fuera de este sitio). Los documentos `analisis-funcional.md`, `especificacion-tecnica.md` y
+`*-cambios-v1.1.md` a `-v1.4.md` quedan como historia.

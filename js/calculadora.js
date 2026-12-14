@@ -2,9 +2,8 @@
  * Motor de cálculo de la Calculadora de costos de la Conferencia 2027.
  *
  * Funciones puras: no leen el reloj, el DOM ni variables globales; todo entra por parámetro.
- * Implementa las reglas R1 a R12 de analisis-funcional.md, con los cambios de
- * analisis-funcional-cambios-v1.1.md y -v1.2.md (especificacion-tecnica.md, sección 5, y
- * especificacion-tecnica-cambios-v1.1.md y -v1.2.md). Desde la v1.1 no calcula cuotas.
+ * Implementa las reglas R1 a R12 y R20 de analisis-funcional-v1.5.md (especificacion-tecnica-v1.5.md,
+ * sección 5). No calcula cuotas. Recibe la edad ya cumplida a la fecha de corte.
  *
  * Navegador: window.ConfeCalculadora. Node: module.exports.
  */
@@ -48,15 +47,6 @@
     const dia = Number(partes[3]);
     const fecha = new Date(Date.UTC(anio, mes - 1, dia));
     return fecha.getUTCFullYear() === anio && fecha.getUTCMonth() === mes - 1 && fecha.getUTCDate() === dia;
-  }
-
-  // R1 y 7.2: años cumplidos a la fecha de corte. Da negativo si nace después del corte.
-  function edadAl(nacimiento, fechaCorte) {
-    const [anioNac, mesNac, diaNac] = nacimiento.split('-').map(Number);
-    const [anioCorte, mesCorte, diaCorte] = fechaCorte.split('-').map(Number);
-    let edad = anioCorte - anioNac;
-    if (mesCorte < mesNac || (mesCorte === mesNac && diaCorte < diaNac)) edad -= 1;
-    return edad;
   }
 
   // R2
@@ -106,7 +96,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Validaciones (sección 5.3 funcional). V7, V9 y V10 se retiraron en la v1.1 junto con las cuotas.
+  // Validaciones (sección 5.2 funcional). Los códigos no se renumeran: V7, V9, V10 y V11 están retirados.
   // ---------------------------------------------------------------------------
 
   function error(codigo, mensaje, campo, indice) {
@@ -295,7 +285,6 @@
     PERIODO,
     ATAJOS,
     esFechaISO,
-    edadAl,
     categoriaPorEdad,
     periodoDePago,
     elegirLista,

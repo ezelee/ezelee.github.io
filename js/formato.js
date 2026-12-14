@@ -2,7 +2,7 @@
  * Formato y textos de la Calculadora de costos de la Conferencia 2027.
  *
  * Funciones puras: moneda, fechas, lectura de números y textos para la pantalla y el resumen.
- * Ver especificacion-tecnica.md, sección 6, y especificacion-tecnica-cambios-v1.1.md, -v1.2.md y -v1.3.md.
+ * Ver especificacion-tecnica-v1.5.md, sección 6.
  *
  * Navegador: window.ConfeFormato. Node: module.exports.
  */
@@ -178,7 +178,7 @@
     return texto;
   }
 
-  // Sección 8.1, punto 1, de analisis-funcional.md.
+  // Sección 8.1 de analisis-funcional-v1.5.md.
   function avisoPeriodo(periodo, config) {
     const { evento, reglas } = config;
     if (periodo === 'ConDescuento') {
@@ -200,12 +200,6 @@
   // R12
   function avisoReferencia(version) {
     return `Los importes actualizados todavía no fueron anunciados. Se muestra el total con la lista ${version} como referencia.`;
-  }
-
-  // Sección 8.1, punto 6, de analisis-funcional.md.
-  function textoComparacion(resultado) {
-    return `Pagando después de la conferencia se pierde el descuento de ${pesos(resultado.descuento)} ` +
-      'y se paga la lista actualizada.';
   }
 
   // ---------------------------------------------------------------------------
@@ -259,7 +253,6 @@
     avisoPeriodo,
     avisoAjuste,
     avisoReferencia,
-    textoComparacion,
     resumen,
     enlaceWhatsApp
   };

@@ -14,7 +14,7 @@
   <meta property="og:locale" content="es_AR">
   <meta property="og:title" content="Calculadora de costos · Conferencia 2027">
   <meta property="og:description" content="Calculá cuánto paga tu familia por la Conferencia 2027 (21 al 24 de enero), con el descuento de grupo familiar.">
-  <!-- Al publicar, completar con la URL absoluta de GitHub Pages (especificacion-tecnica.md, sección 8):
+  <!-- Al publicar, completar con la URL absoluta de GitHub Pages (especificacion-tecnica-v1.5.md, sección 8):
   <meta property="og:url" content="https://USUARIO.github.io/REPOSITORIO/">
   <meta property="og:image" content="https://USUARIO.github.io/REPOSITORIO/img/vista-previa.png">
   -->
@@ -81,21 +81,18 @@
       <section class="card mb-3" aria-labelledby="t-pago">
         <div class="card-body">
           <h2 id="t-pago" class="h5">Cuándo pagan</h2>
-          <label for="fecha-pago" class="form-label">Fecha de pago</label>
-          <input type="date" id="fecha-pago" class="form-control">
+          <!-- Sin etiqueta visible (v1.5): el nombre para lectores de pantalla es el título de la tarjeta -->
+          <input type="date" id="fecha-pago" class="form-control" aria-labelledby="t-pago">
           <div id="fecha-pago-error" class="invalid-feedback"></div>
-          <div class="form-text">Por defecto, hoy.</div>
         </div>
       </section>
 
-      <!-- 5, 1 y 6. Resultado, aviso de período y comparación -->
+      <!-- Resultado y aviso de período. El total a pagar está solo en el pie de la tabla (v1.5) -->
       <section class="card mb-3" aria-labelledby="t-resultado">
         <div class="card-body">
           <h2 id="t-resultado" class="h5">Resultado</h2>
           <div id="resultado-pendiente"></div>
           <div id="resultado-ok" hidden>
-            <p class="text-body-secondary mb-0">Total a pagar</p>
-            <p id="total" class="display-5 fw-bold mb-3 importe"></p>
             <div id="aviso-referencia" class="alert alert-warning" hidden></div>
             <p id="nota-sin-descuento" class="small text-body-secondary" hidden>Una persona sola no tiene descuento de grupo familiar.</p>
             <div class="table-responsive">
@@ -104,7 +101,6 @@
                 <thead>
                   <tr>
                     <th scope="col">Persona</th>
-                    <th scope="col">Días</th>
                     <th scope="col" class="text-end">Lista</th>
                     <th scope="col" class="text-end">Desc.</th>
                     <th scope="col" class="text-end">Importe</th>
@@ -112,9 +108,9 @@
                 </thead>
                 <tbody id="detalle"></tbody>
                 <tfoot>
-                  <tr><th scope="row" colspan="4" class="fw-normal">Total de lista</th><td id="total-lista" class="text-end importe"></td></tr>
-                  <tr><th scope="row" colspan="4" class="fw-normal">Descuento</th><td id="total-descuento" class="text-end importe"></td></tr>
-                  <tr><th scope="row" colspan="4">Total a pagar</th><td id="total-pie" class="text-end importe fw-bold"></td></tr>
+                  <tr><th scope="row" colspan="3" class="fw-normal">Total de lista</th><td id="total-lista" class="text-end importe"></td></tr>
+                  <tr><th scope="row" colspan="3" class="fw-normal">Descuento</th><td id="total-descuento" class="text-end importe"></td></tr>
+                  <tr><th scope="row" colspan="3">Total a pagar</th><td id="total-pie" class="text-end importe fw-bold"></td></tr>
                 </tfoot>
               </table>
             </div>
@@ -124,7 +120,6 @@
             <p id="aviso-periodo-texto" class="mb-0"></p>
             <p id="aviso-ajuste" class="mt-1 mb-0" hidden></p>
           </div>
-          <p id="comparacion" class="alert alert-light border small mt-3 mb-0" hidden></p>
         </div>
       </section>
 
@@ -132,7 +127,6 @@
       <section id="compartir" class="card mb-3" aria-labelledby="t-compartir" hidden>
         <div class="card-body">
           <h2 id="t-compartir" class="h5">Compartir</h2>
-          <p class="small text-body-secondary mb-2">Texto para pegar en el chat:</p>
           <pre id="resumen" class="bg-body-tertiary border rounded p-2 mb-3"></pre>
           <div class="d-grid gap-2 d-sm-flex">
             <button type="button" id="copiar-resumen" class="btn btn-primary">Copiar resumen</button>
@@ -175,26 +169,14 @@
               <button type="button" class="btn btn-sm btn-outline-dark persona-hacer-responsable">Cambiar a Responsable</button>
             </div>
           </div>
-          <!-- Debajo de la edad, en fila completa (v1.1) -->
-          <div class="col-12">
-            <details>
-              <summary class="small">Calcular la edad con la fecha de nacimiento</summary>
-              <div class="mt-2">
-                <label class="form-label small mb-1" data-campo="nacimiento">Fecha de nacimiento<span class="visually-hidden num-persona"></span></label>
-                <input type="date" class="form-control campo-nacimiento">
-                <div class="invalid-feedback error-nacimiento"></div>
-                <p class="small mt-1 mb-0 nac-resultado"></p>
-              </div>
-            </details>
-          </div>
           <div class="col-12">
             <div class="bloque-paquete">
-              <label class="form-label small mb-1" data-campo="paquete">Días<span class="visually-hidden num-persona"></span></label>
+              <!-- Etiqueta solo para lectores de pantalla (v1.5): las opciones ya dicen los días -->
+              <label class="visually-hidden" data-campo="paquete">Días<span class="num-persona"></span></label>
               <select class="form-select campo-paquete"></select>
               <div class="invalid-feedback error-paquete"></div>
             </div>
             <div class="bloque-no-paga" hidden>
-              <span class="form-label small mb-1 d-block">Días</span>
               <p class="form-control-plaintext py-1 mb-0">No paga (menor de <span data-config="reglas.edadMinimaNino">3</span> años)</p>
             </div>
           </div>

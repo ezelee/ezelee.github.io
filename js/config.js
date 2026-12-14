@@ -8,7 +8,7 @@
  *   mismos códigos (D4, D3, D2, D1) y en el mismo orden que la v1.
  *
  * Si algo queda mal escrito, la página muestra "Error en la configuración" con el detalle.
- * Formato: sección 9.1 de analisis-funcional.md; agregados en especificacion-tecnica.md, sección 4.
+ * Formato: sección 9 de analisis-funcional-v1.5.md y sección 4 de especificacion-tecnica-v1.5.md.
  */
 (function (raiz) {
   'use strict';

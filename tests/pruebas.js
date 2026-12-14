@@ -1,8 +1,7 @@
 /*
  * Pruebas de la Calculadora de costos de la Conferencia 2027.
- * Casos de la sección 7 de analisis-funcional.md, validaciones y textos (especificacion-tecnica.md, sección 9),
- * con los cambios de la v1.1 (especificacion-tecnica-cambios-v1.1.md, sección 7), de la v1.2
- * (especificacion-tecnica-cambios-v1.2.md, sección 7) y de la v1.3 (especificacion-tecnica-cambios-v1.3.md, sección 6).
+ * Casos de la sección 7 de analisis-funcional-v1.5.md, validaciones y textos
+ * (especificacion-tecnica-v1.5.md, sección 9). Los casos de pantalla no se prueban acá.
  *
  * Navegador: abrir tests/index.html.
  * Node 18 o superior: node tests/pruebas.js   (sale con código 1 si alguna falla)
@@ -19,7 +18,7 @@
 })(globalThis, function (Calc, Fmt, configPublicada) {
   'use strict';
 
-  // Datos fijos de la sección 9.1 de analisis-funcional.md (lista v1, v2 sin anunciar).
+  // Datos fijos de la sección 9 de analisis-funcional-v1.5.md (lista v1, v2 sin anunciar).
   // Las pruebas de reglas usan esta copia para que sigan valiendo cuando se cargue la lista v2
   // en js/config.js. La configuración publicada solo se valida (grupo "Configuración").
   const config = {
@@ -168,23 +167,18 @@
   });
 
   // ---------------------------------------------------------------------------
-  // 7.2 Edad al 21/01/2027
+  // 7.2 Categoría por edad (la edad cumplida al 21/01/2027 la escribe la persona)
   // ---------------------------------------------------------------------------
 
   [
-    ['2014-01-21', 13, 'Adulto'],
-    ['2014-01-22', 12, 'Nino'],
-    ['2024-01-21', 3, 'Nino'],
-    ['2024-01-22', 2, 'SinCargo']
-  ].forEach(([nacimiento, edad, categoria]) => {
-    prueba('7.2 Edad al corte', `Nacimiento ${nacimiento} -> ${edad} (${categoria})`, () => {
-      const obtenida = Calc.edadAl(nacimiento, config.reglas.fechaCorteEdad);
-      esperar([obtenida, Calc.categoriaPorEdad(obtenida, config.reglas)], [edad, categoria]);
+    [13, 'Adulto'],
+    [12, 'Nino'],
+    [3, 'Nino'],
+    [2, 'SinCargo']
+  ].forEach(([edad, categoria]) => {
+    prueba('7.2 Categoría por edad', `${edad} años -> ${categoria}`, () => {
+      esperar(Calc.categoriaPorEdad(edad, config.reglas), categoria);
     });
-  });
-
-  prueba('7.2 Edad al corte', 'Nacido el mismo día del corte tiene 0 y después del corte da negativo', () => {
-    esperar([Calc.edadAl('2027-01-21', '2027-01-21'), Calc.edadAl('2027-01-22', '2027-01-21')], [0, -1]);
   });
 
   // 7.3 (plan de cuotas) y 7.4 (cambio de paquete) se retiraron en la v1.1, junto con esas funciones.
@@ -421,9 +415,8 @@
   prueba('Formato', 'CP-19: el rol "Dependiente" se muestra como "Familiar a cargo" (v1.1)', () => {
     esperar([Fmt.textoRol('Responsable'), Fmt.textoRol('Dependiente')], ['Responsable', 'Familiar a cargo']);
   });
-  prueba('Formato', 'Comparación de CP-04', () => {
-    esperar(Fmt.textoComparacion(calcular(HOY, CP04)),
-      'Pagando después de la conferencia se pierde el descuento de $ 69.000 y se paga la lista actualizada.');
+  prueba('v1.5 Simplificación', 'El motor y el formato ya no exponen edad por fecha de nacimiento ni comparación', () => {
+    esperar([typeof Calc.edadAl, typeof Fmt.textoComparacion], ['undefined', 'undefined']);
   });
   prueba('Formato', 'CP-21: resumen de CP-04, el de la sección 8.2 sin la línea del plan (v1.1)', () => {
     esperar(Fmt.resumen(calcular(HOY, CP04), config), [
