@@ -2,7 +2,7 @@
  * Formato y textos de la Calculadora de costos de la Conferencia 2027.
  *
  * Funciones puras: moneda, fechas, lectura de números y textos para la pantalla y el resumen.
- * Ver especificacion-tecnica.md, sección 6, y especificacion-tecnica-cambios-v1.1.md y -v1.2.md.
+ * Ver especificacion-tecnica.md, sección 6, y especificacion-tecnica-cambios-v1.1.md, -v1.2.md y -v1.3.md.
  *
  * Navegador: window.ConfeFormato. Node: module.exports.
  */
@@ -121,17 +121,6 @@
   // "Dependiente" -> "Familiar a cargo" (cambio 5 de la v1.1). El valor interno no cambia.
   function textoRol(rol) {
     return ROLES[rol] || rol;
-  }
-
-  // C7 (v1.2): lo que carga cada atajo, debajo del nombre del botón.
-  // ["Responsable", "Responsable", "Dependiente"] -> "2 responsables y 1 familiar a cargo".
-  function textoComposicion(roles) {
-    const responsables = roles.filter(rol => rol === 'Responsable').length;
-    const familiares = roles.length - responsables;
-    const partes = [];
-    if (responsables > 0) partes.push(plural(responsables, 'responsable', 'responsables'));
-    if (familiares > 0) partes.push(plural(familiares, 'familiar a cargo', 'familiares a cargo'));
-    return unirConY(partes);
   }
 
   // R20 (v1.2): aviso en la fila de un familiar a cargo de 18 años o más.
@@ -263,7 +252,6 @@
     fechasEvento,
     textoCategoria,
     textoRol,
-    textoComposicion,
     avisoRolAdulto,
     anuncioRevisarRol,
     textoDias,

@@ -28,6 +28,15 @@ summary {
   cursor: pointer;
 }
 
+/* Rol no tiene etiqueta (v1.3). Desde 576 px va al lado de Edad: se baja lo que ocupa la etiqueta
+   "Edad al …" (.small 0.875rem × 1.5 de alto + .mb-1 0.25rem), así el desplegable queda a la altura
+   del campo. Es padding y no margin porque el margin-top de las columnas lo usa el espaciado g-2. */
+@media (min-width: 576px) {
+  .col-rol {
+    padding-top: 1.5625rem;
+  }
+}
+
 /* Área temporal para copiar en navegadores sin portapapeles moderno */
 .copia-oculta {
   position: fixed;

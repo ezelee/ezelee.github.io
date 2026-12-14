@@ -32,6 +32,8 @@ No calcula cuotas (se quitaron en la v1.1). No guarda datos.
    "Error en la configuración" con el detalle.
 
 Especificación funcional y técnica: `analisis-funcional.md` y `especificacion-tecnica.md` (v1.0), más los cambios
-de la v1.1 en `analisis-funcional-cambios-v1.1.md` y `especificacion-tecnica-cambios-v1.1.md`, y los de la v1.2
-(atajos y aviso de rol) en `analisis-funcional-cambios-v1.2.md` y `especificacion-tecnica-cambios-v1.2.md`
-(fuera de este sitio).
+de la v1.1 en `analisis-funcional-cambios-v1.1.md` y `especificacion-tecnica-cambios-v1.1.md`, los de la v1.2
+(atajos y aviso de rol) en `analisis-funcional-cambios-v1.2.md` y `especificacion-tecnica-cambios-v1.2.md`, los
+de la v1.3 (atajos solo con el nombre, ayuda de roles plegable y Rol sin etiqueta) en
+`analisis-funcional-cambios-v1.3.md` y `especificacion-tecnica-cambios-v1.3.md`, y los de la v1.4 (sin pie de
+página) en `analisis-funcional-cambios-v1.4.md` y `especificacion-tecnica-cambios-v1.4.md` (fuera de este sitio).

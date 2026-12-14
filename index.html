@@ -48,39 +48,30 @@
       <section class="card mb-3" aria-labelledby="t-personas">
         <div class="card-body">
           <h2 id="t-personas" class="h5">Quiénes asisten</h2>
-          <p class="small text-body-secondary">
-            <strong>Responsable:</strong> adulto de <span data-config="reglas.edadMinimaResponsable">18</span> años o más
-            a cargo del grupo, hasta <span data-config="reglas.maximoResponsables">2</span>. En un matrimonio, los dos son responsables.
-            <strong>Familiar a cargo:</strong> hijo, nieto, sobrino u otra persona del grupo, de cualquier edad.
-          </p>
-          <!-- Atajos en grilla de 2 x 2 con lo que carga cada uno (v1.2). app.js completa .atajo-detalle -->
+          <!-- Atajos en grilla de 2 x 2, solo con el nombre (v1.3). Lo que carga cada uno está en Calc.ATAJOS -->
           <div class="row g-2 mb-2" role="group" aria-label="Empezar con un grupo">
             <div class="col-6">
-              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="sola">
-                <span class="d-block fw-semibold">Persona sola</span>
-                <span class="d-block small atajo-detalle">1 responsable</span>
-              </button>
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="sola">Persona sola</button>
             </div>
             <div class="col-6">
-              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="matrimonio">
-                <span class="d-block fw-semibold">Matrimonio</span>
-                <span class="d-block small atajo-detalle">2 responsables</span>
-              </button>
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="matrimonio">Matrimonio</button>
             </div>
             <div class="col-6">
-              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="matrimonioConHijos">
-                <span class="d-block fw-semibold">Matrimonio con hijos</span>
-                <span class="d-block small atajo-detalle">2 responsables y 1 familiar a cargo</span>
-              </button>
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="matrimonioConHijos">Matrimonio con hijos</button>
             </div>
             <div class="col-6">
-              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="adultoConNino">
-                <span class="d-block fw-semibold">Un adulto con un niño</span>
-                <span class="d-block small atajo-detalle">1 responsable y 1 familiar a cargo</span>
-              </button>
+              <button type="button" class="btn btn-outline-primary w-100 h-100" data-atajo="adultoConNino">Un adulto con un niño a cargo</button>
             </div>
           </div>
-          <p class="small text-body-secondary mb-3">Después podés agregar o quitar personas.</p>
+          <!-- Ayuda de roles en un plegable, debajo de los atajos (v1.3) -->
+          <details class="ayuda-roles mb-3">
+            <summary class="small">¿Qué rol elijo?</summary>
+            <p class="small text-body-secondary mt-2 mb-0">
+              <strong>Responsable:</strong> adulto de <span data-config="reglas.edadMinimaResponsable">18</span> años o más
+              a cargo del grupo, hasta <span data-config="reglas.maximoResponsables">2</span>. En un matrimonio, los dos son responsables.
+              <strong>Familiar a cargo:</strong> hijo, nieto, sobrino u otra persona del grupo, de cualquier edad.
+            </p>
+          </details>
           <div id="lista-personas"></div>
           <button type="button" id="agregar-persona" class="btn btn-outline-secondary w-100">Agregar persona</button>
         </div>
@@ -150,11 +141,6 @@
           <p id="copiar-ayuda" class="small text-danger mt-2 mb-0" role="alert" hidden></p>
         </div>
       </section>
-
-      <footer class="small text-body-secondary text-center mt-4">
-        <p class="mb-1">Importes de la <span id="version-lista">lista v1</span>. Los pagos son en efectivo y se coordinan con los encargados.</p>
-        <p class="mb-0">Esta calculadora no guarda ningún dato.</p>
-      </footer>
     </div>
 
     <div id="anuncio" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
@@ -168,17 +154,17 @@
           <h3 class="h6 mb-0 persona-titulo">Persona</h3>
           <button type="button" class="btn btn-sm btn-outline-danger persona-quitar">Quitar</button>
         </div>
-        <!-- Rol y Edad apilados en celulares: "Familiar a cargo" no entra en media fila (v1.1) -->
+        <!-- Rol y Edad apilados en celulares: "Familiar a cargo" no entra en media fila (v1.1).
+             Rol va sin etiqueta (v1.3); .col-rol lo alinea con el campo de edad cuando van lado a lado -->
         <div class="row g-2">
-          <div class="col-12 col-sm-6">
-            <label class="form-label small mb-1" data-campo="rol">Rol<span class="visually-hidden num-persona"></span></label>
+          <div class="col-12 col-sm-6 col-rol">
             <select class="form-select campo-rol">
               <option value="Responsable">Responsable</option>
               <option value="Dependiente">Familiar a cargo</option>
             </select>
           </div>
           <div class="col-12 col-sm-6">
-            <label class="form-label small mb-1" data-campo="edad">Edad al <span data-config="reglas.fechaCorteEdad" data-formato="fecha">21/01/2027</span><span class="visually-hidden num-persona"></span></label>
+            <label class="form-label small mb-1 d-block" data-campo="edad">Edad al <span data-config="reglas.fechaCorteEdad" data-formato="fecha">21/01/2027</span><span class="visually-hidden num-persona"></span></label>
             <input type="text" class="form-control campo-edad" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off">
             <div class="invalid-feedback error-edad"></div>
           </div>

@@ -1,8 +1,8 @@
 /*
  * Pruebas de la Calculadora de costos de la Conferencia 2027.
  * Casos de la sección 7 de analisis-funcional.md, validaciones y textos (especificacion-tecnica.md, sección 9),
- * con los cambios de la v1.1 (especificacion-tecnica-cambios-v1.1.md, sección 7) y de la v1.2
- * (especificacion-tecnica-cambios-v1.2.md, sección 7).
+ * con los cambios de la v1.1 (especificacion-tecnica-cambios-v1.1.md, sección 7), de la v1.2
+ * (especificacion-tecnica-cambios-v1.2.md, sección 7) y de la v1.3 (especificacion-tecnica-cambios-v1.3.md, sección 6).
  *
  * Navegador: abrir tests/index.html.
  * Node 18 o superior: node tests/pruebas.js   (sale con código 1 si alguna falla)
@@ -299,7 +299,7 @@
   });
 
   // ---------------------------------------------------------------------------
-  // v1.2: atajos (C7) y aviso de rol (C8, R20)
+  // v1.2: atajos (C7) y aviso de rol (C8, R20), con el cambio de la v1.3 en los atajos (C11)
   // ---------------------------------------------------------------------------
 
   // Arma la composición "Resp 40/D4; Dep 8/D4" con los roles de un atajo y las edades dadas, todos a 4 días.
@@ -317,24 +317,17 @@
       adultoConNino: ['Responsable', 'Dependiente']
     });
   });
-  prueba('v1.2 Atajos', 'CP-22: texto debajo de cada botón', () => {
-    esperar(['sola', 'matrimonio', 'matrimonioConHijos', 'adultoConNino'].map(a => Fmt.textoComposicion(Calc.ATAJOS[a])), [
-      '1 responsable',
-      '2 responsables',
-      '2 responsables y 1 familiar a cargo',
-      '1 responsable y 1 familiar a cargo'
-    ]);
-  });
-  prueba('v1.2 Atajos', 'textoComposicion con varios familiares a cargo', () => {
-    esperar(Fmt.textoComposicion(['Responsable', 'Dependiente', 'Dependiente']), '1 responsable y 2 familiares a cargo');
-  });
-  prueba('v1.2 Atajos', 'CP-23: "Un adulto con un niño" con 40 y 8 da CP-07 ($ 310.500), sin aviso de rol', () => {
+  prueba('v1.2 Atajos', 'CP-23: "Un adulto con un niño a cargo" con 40 y 8 da CP-07 ($ 310.500), sin aviso de rol', () => {
     const composicion = conAtajo('adultoConNino', [40, 8]);
     esperar([calcular(HOY, composicion).total, revisar(composicion)], [310500, []]);
   });
   prueba('v1.2 Atajos', 'CP-24: "Matrimonio con hijos" con 40, 38 y 8 da $ 517.500', () => {
     const r = calcular(HOY, conAtajo('matrimonioConHijos', [40, 38, 8]));
     esperar([r.totalLista, r.descuento, r.total], [575000, 57500, 517500]);
+  });
+  // v1.3 (C11): los botones ya no muestran lo que cargan, así que se quitó textoComposicion.
+  prueba('v1.3 Atajos', 'CP-22: el formato ya no expone textoComposicion (botones sin texto debajo)', () => {
+    esperar(typeof Fmt.textoComposicion, 'undefined');
   });
 
   prueba('v1.2 Aviso de rol', 'CP-25: esposa como familiar a cargo: $ 644.000 y aviso en la persona 2', () => {

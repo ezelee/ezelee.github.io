@@ -2,8 +2,8 @@
  * Pantalla de la Calculadora de costos de la Conferencia 2027.
  *
  * Es el único archivo que usa el DOM y el reloj. Los cálculos están en calculadora.js y los
- * textos en formato.js. Ver especificacion-tecnica.md, sección 7, y especificacion-tecnica-cambios-v1.1.md
- * y -v1.2.md. Nunca usa innerHTML: todo el texto se escribe con textContent.
+ * textos en formato.js. Ver especificacion-tecnica.md, sección 7, y especificacion-tecnica-cambios-v1.1.md,
+ * -v1.2.md, -v1.3.md y -v1.4.md. Nunca usa innerHTML: todo el texto se escribe con textContent.
  */
 (function () {
   'use strict';
@@ -74,9 +74,8 @@
   }
 
   function conectarEventos() {
+    // Los botones muestran solo el nombre (v1.3); lo que carga cada uno sale de Calc.ATAJOS.
     document.querySelectorAll('[data-atajo]').forEach(boton => {
-      // Lo que carga cada atajo sale de Calc.ATAJOS, así el texto del botón no se desfasa (v1.2).
-      boton.querySelector('.atajo-detalle').textContent = Fmt.textoComposicion(Calc.ATAJOS[boton.dataset.atajo]);
       boton.addEventListener('click', () => {
         cargarAtajo(boton.dataset.atajo);
         enfocarEdad(estado.personas[0].id);
@@ -139,7 +138,8 @@
     ['rol', 'edad', 'paquete', 'nacimiento'].forEach(nombre => {
       const campo = fila.querySelector('.campo-' + nombre);
       campo.id = `${prefijo}-${nombre}`;
-      fila.querySelector(`label[data-campo="${nombre}"]`).htmlFor = campo.id;
+      const etiqueta = fila.querySelector(`label[data-campo="${nombre}"]`);
+      if (etiqueta) etiqueta.htmlFor = campo.id; // Rol no tiene etiqueta desde la v1.3
       const error = fila.querySelector('.error-' + nombre);
       if (error) error.id = `${campo.id}-error`;
     });
@@ -228,7 +228,7 @@
     estado.personas.forEach((persona, indice) =>
       dibujarFila(persona, indice, errores.filter(e => e.indice === indice), revisarRol.includes(indice)));
     marcarCampo($('fecha-pago'), $('fecha-pago-error'), errores.find(e => e.campo === 'fechaPago'));
-    dibujarAvisoPeriodo(periodo, entrada.fechaPago);
+    dibujarAvisoPeriodo(periodo);
 
     const resultado = errores.length === 0 ? Calc.calcular(entrada, config) : null;
     dibujarResultado(resultado, errores);
@@ -302,7 +302,7 @@
 
   // Va dentro de Resultado, después del detalle y antes de la comparación. Se muestra siempre que
   // la fecha de pago sea válida, aunque todavía falten edades (v1.1, cambios 1 y 4).
-  function dibujarAvisoPeriodo(periodo, fechaPago) {
+  function dibujarAvisoPeriodo(periodo) {
     const aviso = $('aviso-periodo');
     aviso.hidden = periodo === null;
     if (periodo === null) return;
@@ -311,7 +311,6 @@
     $('aviso-ajuste').textContent = ajuste;
     $('aviso-ajuste').hidden = ajuste === '';
     aviso.className = 'alert mt-3 mb-0 ' + (periodo === Calc.PERIODO.CON_DESCUENTO ? 'alert-info' : 'alert-warning');
-    $('version-lista').textContent = 'lista ' + Calc.elegirLista(fechaPago, config).lista.version;
   }
 
   function dibujarResultado(resultado, errores) {
