@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Pruebas · Calculadora Conferencia 2027</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+
+  <script src="../js/config.js" defer></script>
+  <script src="../js/calculadora.js" defer></script>
+  <script src="../js/formato.js" defer></script>
+  <script src="pruebas.js" defer></script>
+  <script src="runner.js" defer></script>
+</head>
+<body>
+  <main class="container py-3">
+    <h1 class="h4">Pruebas de la calculadora</h1>
+    <p class="text-body-secondary small">Casos de la sección 7 de analisis-funcional.md, validaciones y textos.</p>
+    <p id="resumen-pruebas" class="alert alert-secondary" role="status">Ejecutando…</p>
+    <div class="table-responsive">
+      <table class="table table-sm small">
+        <thead>
+          <tr><th scope="col">Grupo</th><th scope="col">Prueba</th><th scope="col">Resultado</th></tr>
+        </thead>
+        <tbody id="resultados"></tbody>
+      </table>
+    </div>
+    <p><a href="../index.html">Volver a la calculadora</a></p>
+  </main>
+</body>
+</html>
